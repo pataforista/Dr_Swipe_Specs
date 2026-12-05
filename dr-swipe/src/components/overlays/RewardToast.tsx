@@ -36,7 +36,7 @@ export const RewardToast: React.FC<RewardToastProps> = ({ toast }) => {
             className={`max-w-full px-4 sm:px-8 py-2 sm:py-4 rounded-2xl shadow-xl border-2 flex items-center gap-3 sm:gap-4 font-black italic tracking-tighter ${className}`}
           >
             <Icon className="w-6 h-6 flex-shrink-0" aria-hidden="true" />
-            <span className="uppercase text-xs sm:text-sm tracking-wider sm:tracking-widest leading-snug break-words min-w-0 line-clamp-2">{toast.text}</span>
+            <span className="uppercase text-xs sm:text-sm tracking-wider sm:tracking-widest leading-snug break-words min-w-0 line-clamp-3">{toast.text}</span>
           </motion.div>
         </div>
       )}

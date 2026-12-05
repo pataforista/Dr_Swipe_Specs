@@ -35,14 +35,14 @@ test.describe('App Load and Main Menu', () => {
     await page.getByRole('button', { name: 'Códex', exact: true }).click();
     await page.waitForTimeout(500);
     await expect(page.getByText(/Códex/i).first()).toBeVisible();
-    await page.getByRole('button', { name: /Cerrar/i }).click();
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
   });
 
   test('should open and close stats', async ({ page }) => {
     await page.getByRole('button', { name: 'Ver mi diario', exact: true }).click();
     await page.waitForTimeout(500);
     await expect(page.getByText(/Diario/i).first()).toBeVisible();
-    await page.getByRole('button', { name: /Cerrar/i }).click();
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
   });
 
   test('should open and close settings', async ({ page }) => {
