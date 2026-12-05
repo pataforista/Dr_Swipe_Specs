@@ -1,36 +1,36 @@
 {
   "contextos": {
     "bienvenida": [
-      { "quien": "navarro", "texto": "Buenas, doctor. Pase a la guardia con calma, que la prisa no cura a nadie." },
-      { "quien": "vazquez", "texto": "Ahí viene mi interno favorito. Échale ganas, que hoy hay mucho trabajo y poco café." },
+      { "quien": "navarro", "texto": "Buenas noches. Pase a la guardia con calma, que la prisa no cura a nadie." },
+      { "quien": "vazquez", "texto": "Ahí viene quien me va a salvar la guardia. Échele ganas, que hoy hay mucho trabajo y poco café." },
       { "quien": "navarro", "texto": "Hoy toca repasar bonito. Un caso a la vez y ya verá cómo se acomoda todo." },
       { "quien": "vazquez", "texto": "Pase, pase. Ya está listo el pase de visita; llegamos puntuales o no llegamos." }
     ],
     "regreso": [
-      { "quien": "navarro", "texto": "¡Qué gusto verlo de vuelta! Todos necesitamos un descanso; lo importante es regresar." },
-      { "quien": "vazquez", "texto": "¿Dónde andaba, doctor? Se le extrañó, aunque la guardia no se lo dijo." }
+      { "quien": "navarro", "texto": "¡Qué gusto que regresó! Todos necesitamos un descanso; lo importante es volver." },
+      { "quien": "vazquez", "texto": "¿Dónde andaba, doc? Se le extrañó, aunque la guardia no se lo dijo." }
     ],
     "guardia_inicio": [
-      { "quien": "vazquez", "texto": "Tres pacientes y todo el tiempo del mundo… bueno, el del reloj. Va que va." },
+      { "quien": "vazquez", "texto": "Pocos pacientes y todo el tiempo del mundo… bueno, el del reloj. Va que va." },
       { "quien": "navarro", "texto": "Lea con calma y decida con criterio. Aquí nadie se burla de quien piensa dos veces." },
       { "quien": "vazquez", "texto": "Estetoscopio al cuello, cabeza fría. Órale, a trabajar." }
     ],
     "caso_perfecto": [
-      { "quien": "vazquez", "texto": "¡Esa estuvo limpia, doctor! Así se hace, sin un solo error." },
+      { "quien": "vazquez", "texto": "¡Esa estuvo limpia, doc! Así se hace, sin un solo error." },
       { "quien": "navarro", "texto": "Muy bien razonado. Se nota que estudió; el paciente se lo agradece." },
-      { "quien": "vazquez", "texto": "Si sigue así, hasta yo le invito los tacos al salir de guardia." }
+      { "quien": "vazquez", "texto": "Si sigue así, hasta le invito los tacos al salir de guardia." }
     ],
     "caso_con_errores": [
       { "quien": "navarro", "texto": "Salió adelante y eso cuenta. Revise lo que falló y lo lleva mejor la próxima." },
       { "quien": "vazquez", "texto": "Con tropiezos, pero llegó. Ahorita lo repasamos, no se me achicopale." }
     ],
     "paciente_perdido": [
-      { "quien": "navarro", "texto": "Esto es simulacro, doctor, y para eso estamos: para equivocarnos aquí y no en la cama real. Respire." },
+      { "quien": "navarro", "texto": "Esto es simulacro, y para eso estamos: para equivocarnos aquí y no en la cama real. Respire." },
       { "quien": "vazquez", "texto": "Se cayó el caso, pero usted se levanta. Lea las notas y vuelve a entrar." },
       { "quien": "navarro", "texto": "Ningún buen médico se libró de un caso difícil. Lo que importa es qué aprende de él." }
     ],
     "adjunto_revive": [
-      { "quien": "navarro", "texto": "Ya estoy aquí, doctor. Pedir ayuda a tiempo también es medicina. Vamos otra vez." },
+      { "quien": "navarro", "texto": "Ya estoy aquí. Pedir ayuda a tiempo también es medicina. Vamos otra vez." },
       { "quien": "navarro", "texto": "Con gusto lo apoyo. Despacito y con buena letra, que ya sabe cómo sigue." }
     ],
     "logro": [
@@ -40,6 +40,18 @@
     "codex": [
       { "quien": "navarro", "texto": "Aquí guarda lo que ha aprendido. Cada perla es una guardia que le dejó algo." },
       { "quien": "vazquez", "texto": "Échele un ojo a sus logros. Algunos son en broma, pero se los ganó en serio." }
+    ],
+    "racha": [
+      { "quien": "vazquez", "texto": "¡Eso, doc! Va encarrerado." },
+      { "quien": "navarro", "texto": "Constante y con criterio. Así se sostiene una guardia." },
+      { "quien": "vazquez", "texto": "Ni pestañea. Siga así." },
+      { "quien": "navarro", "texto": "Va leyendo bien cada carta. Confíe en su método." }
+    ],
+    "acierto_critico": [
+      { "quien": "navarro", "texto": "Bien visto. Ese dato era de los que no se pueden dejar pasar." },
+      { "quien": "vazquez", "texto": "¡Esa era la importante y no se le fue!" },
+      { "quien": "navarro", "texto": "Exacto. Esa decisión cambia el pronóstico." },
+      { "quien": "vazquez", "texto": "Ojo clínico, doc. Esa cae en el ENARM." }
     ]
   },
   "especialidades": {
@@ -54,12 +66,12 @@
         { "quien": "navarro", "texto": "¡Muy bien con ese pequeño paciente! La pediatría se le está dando bonito." },
         { "quien": "vazquez", "texto": "Diagnosticar en un niño que no habla tiene mérito. Excelente trabajo." },
         { "quien": "navarro", "texto": "Los papás se van tranquilos a casa gracias a su buen criterio." },
-        { "quien": "vazquez", "texto": "Esa dosis fue exacta al peso. Así se hace en pediatría." }
+        { "quien": "vazquez", "texto": "Calcular por kilo y pensar en la edad: eso es pediatría. Excelente trabajo." }
       ],
       "caso_con_errores": [
         { "quien": "navarro", "texto": "Los niños se descompensan rápido; no se culpe. Repase los signos de alarma." },
         { "quien": "vazquez", "texto": "A veces la semiología pediátrica engaña. Revise lo que pasó y siga adelante." },
-        { "quien": "navarro", "texto": "No pasó nada irreversible. Aprenda de esto y la próxima será más fino." }
+        { "quien": "navarro", "texto": "Lo sacó adelante. Repase dónde dudó y la próxima sale más fino." }
       ],
       "paciente_perdido": [
         { "quien": "navarro", "texto": "Perder un caso pediátrico duele mucho, pero esto es simulacro. Estudie y regrese más fuerte." },
@@ -75,18 +87,18 @@
         { "quien": "navarro", "texto": "Cheque los tiempos de trabajo de parto; aquí los minutos cuentan doble." }
       ],
       "caso_perfecto": [
-        { "quien": "vazquez", "texto": "¡Ese manejo obstétrico estuvo de libro! Madre e hijo, perfectos." },
-        { "quien": "navarro", "texto": "Supo leer el trazo del monitoreo fetal. Eso salva vidas." },
-        { "quien": "vazquez", "texto": "Ni una contracción de más ni una decisión de menos. Impecable." },
-        { "quien": "navarro", "texto": "Esa resolución a tiempo hizo la diferencia. Muy bien visto." }
+        { "quien": "vazquez", "texto": "¡Ese manejo obstétrico estuvo de libro! Madre e hijo, en buenas manos." },
+        { "quien": "navarro", "texto": "Pensó en los dos pacientes a la vez. Eso salva vidas." },
+        { "quien": "vazquez", "texto": "Ni una decisión de más ni una de menos. Impecable." },
+        { "quien": "navarro", "texto": "Decidió a tiempo y eso hizo la diferencia. Muy bien visto." }
       ],
       "caso_con_errores": [
-        { "quien": "navarro", "texto": "El puerperio le jugó una mala pasada. Revise los criterios de egreso y siga." },
-        { "quien": "vazquez", "texto": "No interpretó bien el NST, pero para eso estamos: para aprender." },
-        { "quien": "navarro", "texto": "La hemorragia obstétrica no perdona dudas. Repase los protocolos." }
+        { "quien": "navarro", "texto": "Salió adelante. Revise en qué carta dudó y siga." },
+        { "quien": "vazquez", "texto": "Con tropiezos, pero llegó. Para eso estamos: para aprender." },
+        { "quien": "navarro", "texto": "En obstetricia las dudas cuestan. Repase sus notas del caso." }
       ],
       "paciente_perdido": [
-        { "quien": "navarro", "texto": "En obstetricia las decisiones son a contrarreloj. Estudie el caso y vuelva más preparado." },
+        { "quien": "navarro", "texto": "En obstetricia las decisiones son a contrarreloj. Estudie el caso y vuelva con más herramientas." },
         { "quien": "vazquez", "texto": "Se perdió el caso, no la vocación. Lea el expediente y aprenda." },
         { "quien": "navarro", "texto": "Ningún obstetra bueno se libró de un caso difícil. Lo importante es lo que viene." }
       ]
@@ -99,15 +111,15 @@
         { "quien": "navarro", "texto": "Decida si opera o no opera; la indecisión también mata en cirugía." }
       ],
       "caso_perfecto": [
-        { "quien": "vazquez", "texto": "¡Cirugía impecable, doctor! El tejido lo agradece." },
+        { "quien": "vazquez", "texto": "¡Impecable, doc! Criterio quirúrgico de principio a fin." },
         { "quien": "navarro", "texto": "Esa decisión quirúrgica fue a tiempo. Bien hecho." },
-        { "quien": "vazquez", "texto": "Sutura limpia, hemostasia perfecta. Así se opera en este hospital." },
-        { "quien": "navarro", "texto": "Supo cuándo abrir y cuándo cerrar. Eso es criterio quirúrgico." }
+        { "quien": "vazquez", "texto": "Supo qué era urgente y qué podía esperar. Así se trabaja en este hospital." },
+        { "quien": "navarro", "texto": "Supo cuándo operar y cuándo no. Eso es criterio quirúrgico." }
       ],
       "caso_con_errores": [
         { "quien": "navarro", "texto": "Una complicación no define al cirujano; lo define cómo la maneja." },
-        { "quien": "vazquez", "texto": "No cayó en el diagnóstico quirúrgico a tiempo. Revise la semiología abdominal." },
-        { "quien": "navarro", "texto": "El postoperatorio le salió chueco. Repase los criterios de alarma." }
+        { "quien": "vazquez", "texto": "Llegó al final, que no es poco. Repase la semiología abdominal y afine." },
+        { "quien": "navarro", "texto": "Hubo tropiezos en el camino. Repase los signos de alarma y siga." }
       ],
       "paciente_perdido": [
         { "quien": "navarro", "texto": "En cirugía los errores se pagan caro. Estudie el caso y aprenda la lección." },
@@ -123,14 +135,14 @@
         { "quien": "vazquez", "texto": "Un buen internista escucha más de lo que receta. Empiece por ahí." }
       ],
       "caso_perfecto": [
-        { "quien": "navarro", "texto": "Razonamiento clínico de libro, doctor. Así se hace medicina interna." },
-        { "quien": "vazquez", "texto": "Ese diagnóstico diferencial fue impecable. Se nota que leyó." },
-        { "quien": "navarro", "texto": "Interpretación perfecta de los laboratorios. El paciente está en buenas manos." },
-        { "quien": "vazquez", "texto": "Supo integrar clínica, laboratorio e imagen. Excelente criterio." }
+        { "quien": "navarro", "texto": "Razonamiento clínico de libro. Así se hace medicina interna." },
+        { "quien": "vazquez", "texto": "Ese razonamiento fue impecable. Se nota que leyó." },
+        { "quien": "navarro", "texto": "Integró bien cada dato. El paciente está en buenas manos." },
+        { "quien": "vazquez", "texto": "Supo juntar las piezas del caso. Excelente criterio." }
       ],
       "caso_con_errores": [
         { "quien": "navarro", "texto": "El cuadro clínico era más complejo de lo que pareció. Revise y aprenda." },
-        { "quien": "vazquez", "texto": "No pidió los estudios adecuados a tiempo. Repase los algoritmos diagnósticos." },
+        { "quien": "vazquez", "texto": "Con tropiezos, pero llegó. Repase en qué carta dudó y ajuste el plan." },
         { "quien": "navarro", "texto": "La clínica engaña a veces. Confronte hallazgos y ajuste el plan." }
       ],
       "paciente_perdido": [
@@ -147,14 +159,14 @@
         { "quien": "vazquez", "texto": "Antes de pedir un ecocardiograma, use bien el estetoscopio." }
       ],
       "caso_perfecto": [
-        { "quien": "navarro", "texto": "¡Excelente interpretación del ECG! Eso fue clave en este caso." },
+        { "quien": "navarro", "texto": "¡Excelente lectura del caso! Eso fue clave." },
         { "quien": "vazquez", "texto": "Bien visto, eso es clave en cardiología. El ritmo no mintió." },
-        { "quien": "navarro", "texto": "Supo manejar los antiarrítmicos con precisión. Muy bien." },
-        { "quien": "vazquez", "texto": "Ese manejo de la falla cardíaca estuvo a la altura de un cardiólogo." }
+        { "quien": "navarro", "texto": "Manejo preciso de principio a fin. Muy bien." },
+        { "quien": "vazquez", "texto": "Ese manejo estuvo a la altura de un cardiólogo." }
       ],
       "caso_con_errores": [
-        { "quien": "navarro", "texto": "El ECG tenía la respuesta y no la vio. Repase los trazos." },
-        { "quien": "vazquez", "texto": "No ajustó la dosis del anticoagulante. Revise las guías de práctica clínica." },
+        { "quien": "navarro", "texto": "Salió adelante. Repase las cartas donde dudó." },
+        { "quien": "vazquez", "texto": "Con tropiezos, pero llegó. Revise las guías de práctica clínica." },
         { "quien": "navarro", "texto": "La hemodinamia es traicionera. Confronte signos y síntomas con más detalle." }
       ],
       "paciente_perdido": [
@@ -168,18 +180,18 @@
         { "quien": "vazquez", "texto": "En urgencias lo primero es lo primero: ABC, siempre ABC." },
         { "quien": "navarro", "texto": "Aquí se decide en segundos. Evalúe, priorice y actúe." },
         { "quien": "vazquez", "texto": "Triage antes que todo. No todos los pacientes son igual de urgentes." },
-        { "quien": "navarro", "texto": "Mantenga la calma. La prisa en urgencias mata más que la enfermedad." }
+        { "quien": "navarro", "texto": "Mantenga la calma: en urgencias, ordenar prioridades vale más que correr." }
       ],
       "caso_perfecto": [
-        { "quien": "vazquez", "texto": "¡Esa reanimación fue de manual! El paciente vive gracias a usted." },
-        { "quien": "navarro", "texto": "Triaje perfecto y decisión a tiempo. Así se trabaja en urgencias." },
-        { "quien": "vazquez", "texto": "No se dejó intimidar por el caos. Excelente manejo del paciente crítico." },
+        { "quien": "vazquez", "texto": "¡De manual! Prioridades claras de principio a fin." },
+        { "quien": "navarro", "texto": "Triaje claro y decisión a tiempo. Así se trabaja en urgencias." },
+        { "quien": "vazquez", "texto": "No se dejó intimidar por el caos. Excelente manejo." },
         { "quien": "navarro", "texto": "Cada minuto contó y usted lo supo aprovechar. Bien hecho." }
       ],
       "caso_con_errores": [
-        { "quien": "navarro", "texto": "En urgencias los errores se pagan rápido. Revise el ABC la próxima vez." },
-        { "quien": "vazquez", "texto": "No priorizó bien al paciente. Repase los algoritmos de urgencia." },
-        { "quien": "navarro", "texto": "El golden hour se le escapó. Estudie los tiempos de atención." }
+        { "quien": "navarro", "texto": "Llegó al final, que no es poco. Repase el ABC y afine el orden de prioridades." },
+        { "quien": "vazquez", "texto": "Con tropiezos, pero salió. Revise en qué carta dudó." },
+        { "quien": "navarro", "texto": "En urgencias cada decisión cuenta. Revise sus notas y vuelva con el ABC fresco." }
       ],
       "paciente_perdido": [
         { "quien": "navarro", "texto": "En urgencias no siempre se puede salvar a todos. Estudie y regrese más fuerte." },

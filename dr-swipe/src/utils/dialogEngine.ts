@@ -54,3 +54,26 @@ export function seededRng(seed: string): () => number {
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
   return () => (h % 1000) / 1000;
 }
+
+/** Mentors who sign per-card comments ("Castillo: …"). The cases use more
+ *  voices than the two in the dialog pools; unknown or unsigned → null. */
+export type CommentSigner = 'navarro' | 'vazquez' | 'castillo' | 'mendoza' | 'lopez';
+
+const SIGNERS: Record<string, CommentSigner> = {
+  navarro: 'navarro', vazquez: 'vazquez', castillo: 'castillo', mendoza: 'mendoza', lopez: 'lopez',
+};
+
+/** Splits a per-card comment into its signer and the text without the "Name:" prefix. */
+export function splitSignature(comment: string): { signer: CommentSigner | null; text: string } {
+  const m = /^\s*(?:Dra?\.\s*)?([A-Za-zÁÉÍÓÚáéíóúÑñ]+)\s*:\s*/.exec(comment);
+  if (!m) return { signer: null, text: comment.trim() };
+  const key = m[1].normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const signer = SIGNERS[key];
+  return signer ? { signer, text: comment.slice(m[0].length).trim() } : { signer: null, text: comment.trim() };
+}
+
+/** How long a mistake note stays up: long enough to read the card, the right
+ *  call and the comment (~60 ms per character), within 5–12 s. */
+export function readingTimeMs(chars: number, minMs = 5000): number {
+  return Math.min(12_000, Math.max(minMs, 1500 + chars * 60));
+}

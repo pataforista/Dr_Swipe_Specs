@@ -14,7 +14,7 @@ import { triggerHaptic } from './utils/hapticFeedback';
 import { calculatePerfectRoundBonus, getDailyStreakMultiplier, computeTimeLimit, computeAdaptiveDifficulty, isLethalCard, COMBO_MILESTONES } from './utils/scoringEngine';
 import { safeStorage } from './utils/safeStorage';
 import { LIFELINE_COST, UNDO_COST } from './store/useCodexStore';
-import { pickDialog, seededRng, greetingContext, MENTOR_NAMES } from './utils/dialogEngine';
+import { pickDialog, seededRng, greetingContext, MENTOR_NAMES, splitSignature, readingTimeMs, type CommentSigner } from './utils/dialogEngine';
 import { favorsForCase, REVIVE_FAVOR_COST } from './utils/favorsEngine';
 import { computeSuccessOutcome } from './utils/rewardsEngine';
 import { useCodexStore, type SessionProgress } from './store/useCodexStore';
@@ -43,6 +43,8 @@ import { LootScreen } from './components/overlays/LootScreen';
 import { DoodleToggle } from './components/ui/DoodleToggle';
 import { useImpactFeedback, HIT_STOP_MS } from './hooks/useImpactFeedback';
 const DISCLAIMER = 'Herramienta educativa para preparar el ENARM. No sustituye el juicio clínico ni la consulta de las guías vigentes.';
+/** Minimum swipes between two mentor praises for critical cards (combo milestones always speak). */
+const PRAISE_GAP = 4;
 
 /** Partial Fisher-Yates: up to `n` distinct random items from `items`. */
 function pickRandom<T>(items: T[], n: number): T[] {
@@ -72,6 +74,9 @@ export function App() {
   // Holds the saved snapshot between resumeSession() and the intro button.
   const pendingResumeRef = useRef<SessionProgress | null>(null);
   const mentorTimerRef = useRef<number | null>(null);
+  // Swipes since the mentor last praised; critical-card praise waits for a gap
+  // so it keeps its weight (a quarter of all cards are critical).
+  const swipesSincePraiseRef = useRef(PRAISE_GAP);
   const [showTutorial, setShowTutorial] = useState(() => !safeStorage.getItem('dr_swipe_tutorial_seen'));
   const [showStats, setShowStats] = useState(false);
   const [showCodex, setShowCodex] = useState(false);
@@ -91,6 +96,8 @@ export function App() {
   const [mentorDialogue, setMentorDialogue] = useState<string | null>(null);
   // What the swiped card said and what was right, so a mistake teaches.
   const [mistakeContext, setMistakeContext] = useState<{ cardText: string; expected: 'keep' | 'discard' } | null>(null);
+  const [mentorSigner, setMentorSigner] = useState<CommentSigner | null>(null);
+  const [mentorHeadline, setMentorHeadline] = useState<string | null>(null);
   const [mentorExpression, setMentorExpression] = useState<'neutral' | 'happy' | 'angry' | 'shocked'>('neutral');
   const [timeLeft, setTimeLeft] = useState(60);
   // XP/coins actually granted this shift (they depend on score and daily streak),
@@ -465,6 +472,8 @@ export function App() {
       setMentorExpression('neutral');
       setLastSwipePoints(null);
       setMistakeContext(null);
+      setMentorSigner(null);
+      setMentorHeadline(null);
     };
     if (last.isCorrect) {
       playFeedback('correct', ctx.combo);
@@ -474,13 +483,21 @@ export function App() {
       const isCriticalCard = !!swipedCard && (isLethalCard(swipedCard) || !!swipedCard.safety_flags?.decision_critical);
       triggerHaptic(isMilestone ? 'criticalSuccess' : isCriticalCard ? 'correctCritical' : 'correctTap');
       if (isMilestone) playGacha();
-      // A correct swipe needs no lecture: the mentor stays quiet and the
-      // points float over the deck. Any open mistake note is dismissed.
+      // A routine correct swipe needs no lecture: the mentor stays quiet and
+      // the points float over the deck. Any open mistake note is dismissed.
       clearMentor();
       setPointsPop({ value: last.points, id: Date.now() });
-      // Celebratory visual feedback: green glow for correct answers
-      if (isMilestone || isCriticalCard) {
-        showToast(`¡${isMilestone ? 'COMBO x' + ctx.combo : 'EXCELENTE'}!`, 'milestone');
+      // Combo milestones and critical cards earn a short word from a mentor,
+      // so the mentor is not only the voice of mistakes.
+      swipesSincePraiseRef.current += 1;
+      if (isMilestone || (isCriticalCard && swipesSincePraiseRef.current >= PRAISE_GAP)) {
+        swipesSincePraiseRef.current = 0;
+        const line = pickDialog(isMilestone ? 'racha' : 'acierto_critico');
+        setMentorSigner(line.quien);
+        setMentorHeadline(isMilestone ? `RACHA x${ctx.combo}` : 'BIEN VISTO');
+        setMentorDialogue(line.texto);
+        setMentorExpression('happy');
+        mentorTimerRef.current = window.setTimeout(clearMentor, 2600);
       }
       return;
     }
@@ -501,12 +518,15 @@ export function App() {
     }
     // Mistakes stay up long enough to read the card, the right call and why.
     clearMentor();
+    const note = splitSignature(last.feedback);
     setLastSwipePoints(last.points);
-    setMentorDialogue(last.feedback);
+    setMentorSigner(note.signer);
+    setMentorDialogue(note.text);
     setMistakeContext({ cardText: last.cardText, expected: last.expectedAction });
     setMentorExpression(isLethalMistake ? 'shocked' : 'angry');
-    mentorTimerRef.current = window.setTimeout(clearMentor, isLethalMistake ? 6000 : 4500);
-  }, [isPaused, actorRef, send, updateSwipeResult, resolveSwipeEvents, playFeedback, playGacha, playImpact, showToast]);
+    // The next swipe dismisses the note at once, so a long stay never blocks play.
+    mentorTimerRef.current = window.setTimeout(clearMentor, readingTimeMs(note.text.length + last.cardText.length, isLethalMistake ? 6000 : 5000));
+  }, [isPaused, actorRef, send, updateSwipeResult, resolveSwipeEvents, playFeedback, playGacha, playImpact]);
 
   useEffect(() => () => {
     if (mentorTimerRef.current !== null) clearTimeout(mentorTimerRef.current);
@@ -532,6 +552,8 @@ export function App() {
       setMentorExpression('neutral');
       setLastSwipePoints(null);
       setMistakeContext(null);
+      setMentorSigner(null);
+      setMentorHeadline(null);
       setPointsPop(null);
     };
     if (state.context.undoCharges > 0) {
@@ -743,7 +765,8 @@ export function App() {
                   never over the card text or the action buttons. */}
               <div className="absolute top-5 left-0 right-0 z-avatar pointer-events-none flex justify-center">
                 <AvatarFeedback
-                  doctor="mendoza"
+                  doctor={mentorSigner}
+                  headline={mentorHeadline}
                   expression={mentorExpression}
                   dialogueText={mentorDialogue}
                   points={lastSwipePoints}
@@ -760,7 +783,7 @@ export function App() {
                     animate={{ opacity: [0, 1, 1, 0], y: -36, scale: 1 }}
                     transition={{ duration: 0.8, ease: 'easeOut', times: [0, 0.15, 0.6, 1] }}
                     onAnimationComplete={() => setPointsPop(p => (p?.id === pointsPop.id ? null : p))}
-                    className="absolute top-1/3 left-1/2 -translate-x-1/2 z-avatar pointer-events-none text-2xl font-black lettering text-primary tabular-nums drop-shadow-sm"
+                    className="absolute top-1/3 left-1/2 -translate-x-1/2 z-avatar pointer-events-none text-2xl font-black lettering text-primary tabular-nums bg-white/95 px-3 py-0.5 rounded-full shadow-md border border-[#CBC0D3]"
                   >
                     {pointsPop.value > 0 ? `+${pointsPop.value}` : pointsPop.value}
                   </motion.span>

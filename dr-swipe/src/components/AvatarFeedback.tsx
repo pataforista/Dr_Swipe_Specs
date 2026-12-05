@@ -1,9 +1,11 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Skull, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Skull, ArrowLeft, ArrowRight, Stethoscope } from 'lucide-react';
+import type { CommentSigner } from '../utils/dialogEngine';
 import ErrorBoundary from './ErrorBoundary';
 
 interface AvatarFeedbackProps {
-  doctor: 'mendoza' | 'castillo' | 'navarro';
+  /** Who signs the note; null = unsigned team note (stethoscope icon, no name). */
+  doctor: CommentSigner | null;
   expression: 'neutral' | 'happy' | 'angry' | 'shocked';
   dialogueText: string | null;
   isVisible: boolean;
@@ -13,20 +15,32 @@ interface AvatarFeedbackProps {
   /** On a mistake: the card that was swiped and the right call, so the note
    *  teaches instead of only scolding (the card has already flown away). */
   mistake?: { cardText: string; expected: 'keep' | 'discard' } | null;
+  /** Overrides the header label (e.g. "RACHA x5"). */
+  headline?: string | null;
 }
 
 export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
-  doctor = 'mendoza',
+  doctor = null,
   expression = 'neutral',
   dialogueText,
   isVisible,
   points = null,
-  mistake = null
+  mistake = null,
+  headline = null
 }) => {
-  const mentorInitials = {
+  const mentorInitials: Record<CommentSigner, string> = {
     mendoza: 'MD',
     castillo: 'CT',
-    navarro: 'NV'
+    navarro: 'NV',
+    vazquez: 'VZ',
+    lopez: 'LP'
+  };
+  const mentorNames: Record<CommentSigner, string> = {
+    mendoza: 'Mendoza',
+    castillo: 'Castillo',
+    navarro: 'Dra. Navarro',
+    vazquez: 'Dr. Vázquez',
+    lopez: 'López'
   };
 
   const expressionColors = {
@@ -43,7 +57,7 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
     shocked: 'border-amber-100 bg-amber-50'
   };
 
-  const validDoctor = (doctor in mentorInitials) ? doctor : 'mendoza';
+  const validDoctor = doctor && doctor in mentorInitials ? doctor : null;
   const validExpression = (expression in expressionColors) ? expression : 'neutral';
 
   const avatarMotion = {
@@ -76,7 +90,7 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
               className={`w-10 sm:w-12 h-10 sm:h-12 flex-shrink-0 rounded-full flex items-center justify-center shadow-md relative z-10 border-4 border-white bg-slate-100 transition-colors duration-500`}
             >
               <span className="relative z-10 font-black text-xs sm:text-sm text-slate-700 tracking-wider">
-                {mentorInitials[validDoctor]}
+                {validDoctor ? mentorInitials[validDoctor] : <Stethoscope className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />}
               </span>
 
               {/* Playful ring pulse for high emotion */}
@@ -110,7 +124,8 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
                     <span className="flex justify-between items-baseline gap-2 text-xs font-black tracking-[0.2em] uppercase mb-1 lettering">
                       <span className={validExpression === 'shocked' ? 'flex items-center gap-1 text-rose-600' : 'opacity-50'}>
                         {validExpression === 'shocked' && <Skull className="w-3.5 h-3.5" aria-hidden="true" />}
-                        {validExpression === 'angry' ? '¡OJO!' : validExpression === 'happy' ? 'CORRECTO' : validExpression === 'shocked' ? 'ERROR LETAL' : 'CONSEJO'}
+                        {headline ?? (validExpression === 'angry' ? '¡OJO!' : validExpression === 'happy' ? 'CORRECTO' : validExpression === 'shocked' ? 'ERROR LETAL' : 'CONSEJO')}
+                        {validDoctor && <span className="normal-case tracking-normal font-bold"> · {mentorNames[validDoctor]}</span>}
                       </span>
                       {points !== null && (
                         <span className={`tabular-nums tracking-normal text-xs ${expressionColors[validExpression]}`}>
@@ -130,7 +145,7 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
                         </span>
                       </div>
                     )}
-                    <p className={`text-xs sm:text-sm font-bold leading-snug italic lettering line-clamp-4 ${expressionColors[validExpression]}`}>
+                    <p className={`text-xs sm:text-sm font-bold leading-snug italic lettering line-clamp-6 ${expressionColors[validExpression]}`}>
                       "{dialogueText}"
                     </p>
                   </motion.div>

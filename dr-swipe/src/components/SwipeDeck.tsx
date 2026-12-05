@@ -217,7 +217,7 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
           >
             {lifelineActive ? <Sparkles className="w-6 h-6 sm:w-7 sm:h-7" aria-hidden="true" /> : <Dna className="w-6 h-6 sm:w-7 sm:h-7" aria-hidden="true" />}
           </motion.button>
-          <span className={`text-xs font-black uppercase tracking-[0.2em] sm:tracking-[0.3em] ${lifelineActive ? 'text-secondary' : 'text-slate-500'}`}>
+          <span className={`text-xs font-black uppercase tracking-[0.15em] whitespace-nowrap ${lifelineActive ? 'text-secondary' : 'text-slate-500'}`}>
             {lifelineActive ? 'ACTIVO' : `${LIFELINE_COST} cr.`}
           </span>
         </div>
@@ -526,8 +526,10 @@ const DraggableCard: React.FC<DraggableCardProps> = ({
       {/* Main Content Area - with scroll for long content */}
       <div className={`flex-grow ${compact ? 'p-3 pl-10' : 'p-6 pl-10'} sm:p-10 sm:pl-16 flex flex-col relative overflow-hidden`}>
          {/* Scrollable container for long text */}
-         <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col justify-center">
-           <p className={`ruled-text font-semibold leading-relaxed text-slate-800 text-center ${getFontSizeClass(card.card_text)} px-2`}>
+         {/* Centred with my-auto, not justify-center: justify-center pushes
+             overflowing text above the scroll origin, where it can't be reached. */}
+         <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col">
+           <p className={`my-auto ruled-text font-semibold leading-relaxed text-slate-800 text-center break-words ${getFontSizeClass(card.card_text)} px-2`}>
             {card.card_text}
            </p>
          </div>
