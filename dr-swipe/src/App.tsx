@@ -517,15 +517,16 @@ export function App() {
       playImpact('normal');
     }
     // Mistakes stay up long enough to read the card, the right call and why.
+    // Extract the signer from the raw card comment before cleanMentorComment strips it.
     clearMentor();
-    const note = splitSignature(last.feedback);
+    const { signer } = splitSignature(swipedCard?.scoring?.vazquez_comment ?? '');
     setLastSwipePoints(last.points);
-    setMentorSigner(note.signer);
-    setMentorDialogue(note.text);
+    setMentorSigner(signer);
+    setMentorDialogue(last.feedback);
     setMistakeContext({ cardText: last.cardText, expected: last.expectedAction });
     setMentorExpression(isLethalMistake ? 'shocked' : 'angry');
     // The next swipe dismisses the note at once, so a long stay never blocks play.
-    mentorTimerRef.current = window.setTimeout(clearMentor, readingTimeMs(note.text.length + last.cardText.length, isLethalMistake ? 6000 : 5000));
+    mentorTimerRef.current = window.setTimeout(clearMentor, readingTimeMs(last.feedback.length + last.cardText.length, isLethalMistake ? 6000 : 5000));
   }, [isPaused, actorRef, send, updateSwipeResult, resolveSwipeEvents, playFeedback, playGacha, playImpact]);
 
   useEffect(() => () => {

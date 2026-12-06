@@ -222,9 +222,10 @@ export const gameMachine = setup({
       const card = context.deck[context.currentCardIndex];
       if (!card) return {};
 
-      // Parse and persist vitals if category matches
+      // Parse and persist vitals if category matches ('vitals' or legacy 'Signos Vitales')
       let nextVitals = context.lastVitals;
-      if (card.category === 'vitals') {
+      const catLower = (card.category || '').toLowerCase();
+      if (catLower === 'vitals' || catLower === 'signos vitales' || catLower === 'signo vital' || catLower === 'vitales') {
         const parsed = parseVitalsFromText(card.card_text);
         if (parsed) nextVitals = parsed;
       }

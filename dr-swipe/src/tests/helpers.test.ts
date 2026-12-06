@@ -93,5 +93,15 @@ describe('vitalsParser unit tests', () => {
       const result = parseVitalsFromText(text);
       expect(result?.status).toBe("alert");
     });
+
+    it('should parse blood pressure written as PA in extreme cases', () => {
+      const text = "Signos Iniciales: PA 70/40 mmHg, FC 120 lpm, Temp 36°C, SatO2 88%.";
+      const result = parseVitalsFromText(text);
+      expect(result).not.toBeNull();
+      expect(result?.ta).toBe("70/40");
+      expect(result?.fc).toBe(120);
+      expect(result?.temp).toBe(36);
+      expect(result?.status).toBe("critical");
+    });
   });
 });

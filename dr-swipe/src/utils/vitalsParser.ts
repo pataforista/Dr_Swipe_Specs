@@ -11,7 +11,7 @@ export interface ParsedVitals {
 }
 
 export const parseVitalsFromText = (text: string): ParsedVitals | null => {
-  const taMatch = text.match(/TA\s*([\d]{2,3}\/[\d]{2,3})/i);
+  const taMatch = text.match(/\b(?:TA|PA)\s*([\d]{2,3}\/[\d]{2,3})/i);
   const fcMatch = text.match(/FC\s*([\d]{2,3})/i);
   const tempMatch = text.match(/T(?:emp)?\s*([\d]{2}\.?[\d]?)/i);
 

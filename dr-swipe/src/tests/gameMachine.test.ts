@@ -330,4 +330,28 @@ describe('gameMachine state flow', () => {
     failActor.send({ type: 'REVIVE_INTERN' });
     expect(failActor.getSnapshot().value).toBe('ghosted');
   });
+
+  it('updates lastVitals for legacy category "Signos Vitales" and PA readings', () => {
+    const vitalsDeck: Card[] = [
+      {
+        card_id: "init_vitals",
+        ui_icon: "heartbeat",
+        card_text: "Signos Iniciales: PA 70/40 mmHg, FC 125 lpm, Temp 36°C",
+        category: "Signos Vitales",
+        expected_action: "discard",
+        scoring: { points: 50, vazquez_comment: "cmt" }
+      },
+      ...mockDeck.slice(1),
+    ];
+    const actor = createActor(gameMachine);
+    actor.start();
+    actor.send({ type: 'START_GUARD', deck: vitalsDeck, difficulty: 'extreme' });
+    actor.send({ type: 'SWIPE', direction: 'left' });
+
+    const { lastVitals } = actor.getSnapshot().context;
+    expect(lastVitals).not.toBeNull();
+    expect(lastVitals?.ta).toBe('70/40');
+    expect(lastVitals?.fc).toBe(125);
+    expect(lastVitals?.status).toBe('critical');
+  });
 });

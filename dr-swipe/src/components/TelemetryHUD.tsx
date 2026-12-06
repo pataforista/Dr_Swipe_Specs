@@ -45,7 +45,7 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = React.memo(({
   const difficultyConfig = {
     standard: { label: 'Normal', bgClass: 'bg-emerald-100', textClass: 'text-emerald-700', borderClass: 'border-emerald-200' },
     hard: { label: 'Difícil', bgClass: 'bg-amber-100', textClass: 'text-amber-700', borderClass: 'border-amber-200' },
-    expert: { label: 'Experto', bgClass: 'bg-rose-100', textClass: 'text-rose-700', borderClass: 'border-rose-200' },
+    extreme: { label: 'Extremo', bgClass: 'bg-rose-100', textClass: 'text-rose-700', borderClass: 'border-rose-200' },
   };
   const diffConfig = difficultyConfig[difficulty as keyof typeof difficultyConfig] || difficultyConfig.standard;
 
