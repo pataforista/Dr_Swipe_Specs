@@ -1,14 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { useCodexStore } from '../store/useCodexStore';
 
 /**
  * Procedural audio engine (Web Audio API).
  *
- * Dr. Swipe shipped referencing six .mp3 files under /sounds that never
- * existed in the repo, so the game was silent and Howler logged load errors.
- * Rather than depend on missing binary assets, the SFX are synthesized on the
- * fly to match the soft "scrapbook / paper" aesthetic. The public hook API
- * (playSwipe / playFeedback / playGacha / startTriageAlarm / stopTriageAlarm)
- * is unchanged, so no caller needs to change.
+ * Lightweight synthesized cues designed to give clear, non-fatiguing feedback
+ * without external binary audio assets.
  */
 
 type Dir = 'left' | 'right';
@@ -20,9 +17,10 @@ class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private supported = true;
+  private unlockBound = false;
 
   private getCtx(): AudioContext | null {
-    if (!this.supported) return null;
+    if (!this.supported || typeof window === 'undefined') return null;
     try {
       if (!this.ctx) {
         const Ctor = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -30,8 +28,7 @@ class AudioEngine {
         this.ctx = new Ctor();
         this.master = this.ctx.createGain();
         this.master.gain.value = 0.35; // keep it gentle
-        // Soft limiter: overlapping cues (correct + milestone jingle) used to
-        // stack into a harsh peak.
+        // Soft limiter: overlapping cues (correct + milestone jingle) never clip.
         const limiter = this.ctx.createDynamicsCompressor();
         limiter.threshold.value = -14;
         limiter.knee.value = 12;
@@ -39,13 +36,25 @@ class AudioEngine {
         this.master.connect(limiter);
         limiter.connect(this.ctx.destination);
       }
-      // Browsers start the context suspended until a user gesture; resume on use.
       if (this.ctx.state === 'suspended') void this.ctx.resume();
       return this.ctx;
     } catch {
       this.supported = false;
       return null;
     }
+  }
+
+  /** Pre-unlocks AudioContext on the first user gesture (important on iOS Safari). */
+  bindUnlock() {
+    if (this.unlockBound || typeof window === 'undefined') return;
+    this.unlockBound = true;
+    const unlock = () => {
+      this.getCtx();
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
   }
 
   /** A pitched blip with an attack/decay envelope. */
@@ -84,10 +93,10 @@ class AudioEngine {
   }
 
   /** A short filtered-noise burst — used for paper slides and the marker scratch. */
-  private noise(opts: { dur: number; gain?: number; filter?: number; hp?: boolean }) {
+  private noise(opts: { dur: number; gain?: number; filter?: number; hp?: boolean; delay?: number }) {
     const ctx = this.getCtx();
     if (!ctx || !this.master) return;
-    const t0 = ctx.currentTime;
+    const t0 = ctx.currentTime + (opts.delay ?? 0);
     const len = Math.floor(ctx.sampleRate * opts.dur);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
@@ -106,106 +115,159 @@ class AudioEngine {
 
   swipe(direction: Dir) {
     // Soft paper slide; right (keep) sweeps up, left (discard) sweeps down.
-    this.noise({ dur: 0.18, gain: 0.25, filter: direction === 'right' ? 2600 : 1500 });
-    this.tone({ type: 'sine', from: direction === 'right' ? 340 : 280, to: direction === 'right' ? 460 : 200, dur: 0.16, gain: 0.18, filter: 1800 });
+    this.noise({ dur: 0.14, gain: 0.2, filter: direction === 'right' ? 2400 : 1400 });
+    this.tone({ type: 'sine', from: direction === 'right' ? 340 : 280, to: direction === 'right' ? 450 : 200, dur: 0.12, gain: 0.15, filter: 1800 });
   }
 
   correct(combo = 0) {
-    // Bright two-note "pop" that climbs the major pentatonic with the combo,
-    // so the streak sounds like it is building. It stops one octave up: one
-    // semitone per point reached ~2.7 kHz at combo 17 and turned shrill.
+    // Delayed 45ms so the paper swipe separates cleanly from the verdict cue.
     const step = PENTATONIC_STEPS[Math.min(Math.max(combo - 1, 0), PENTATONIC_STEPS.length - 1)];
     const shift = Math.pow(2, step / 12);
-    this.tone({ type: 'sine', from: 660 * shift, to: 880 * shift, dur: 0.12, gain: 0.45 });
-    this.tone({ type: 'sine', from: 990 * shift, dur: 0.16, gain: 0.32, delay: 0.09, filter: 3200 });
+    this.tone({ type: 'sine', from: 660 * shift, to: 880 * shift, dur: 0.12, gain: 0.42, delay: 0.045 });
+    this.tone({ type: 'sine', from: 990 * shift, dur: 0.15, gain: 0.28, delay: 0.135, filter: 3200 });
   }
 
   /** Lower, rounder confirmation for a correct answer in the critical phase. */
   bossCorrect() {
-    this.tone({ type: 'triangle', from: 392, to: 523.25, dur: 0.18, gain: 0.45 });
-    this.tone({ type: 'sine', from: 784, dur: 0.22, gain: 0.3, delay: 0.12 });
+    this.tone({ type: 'triangle', from: 392, to: 523.25, dur: 0.16, gain: 0.42 });
+    this.tone({ type: 'sine', from: 784, dur: 0.2, gain: 0.28, delay: 0.11 });
   }
 
   wrong() {
-    // Dry descending buzz (marker scratch).
-    this.tone({ type: 'sawtooth', from: 240, to: 90, dur: 0.22, gain: 0.32, filter: 900 });
-    this.noise({ dur: 0.12, gain: 0.18, filter: 800 });
+    // Dry descending buzz (marker scratch), offset 45ms from swipe.
+    this.tone({ type: 'sawtooth', from: 240, to: 95, dur: 0.2, gain: 0.28, delay: 0.045, filter: 850 });
+    this.noise({ dur: 0.11, gain: 0.16, filter: 800, delay: 0.045 });
   }
 
   lethal() {
     // Heavier, lower double-hit — distinct from a normal miss, for a fatal error.
-    this.tone({ type: 'sawtooth', from: 160, to: 45, dur: 0.35, gain: 0.5, filter: 500 });
-    this.tone({ type: 'sine', from: 90, to: 35, dur: 0.4, gain: 0.55, delay: 0.05 });
-    this.noise({ dur: 0.22, gain: 0.3, filter: 350 });
+    this.tone({ type: 'sawtooth', from: 160, to: 45, dur: 0.34, gain: 0.45, delay: 0.045, filter: 500 });
+    this.tone({ type: 'sine', from: 90, to: 35, dur: 0.38, gain: 0.5, delay: 0.095 });
+    this.noise({ dur: 0.2, gain: 0.26, filter: 350, delay: 0.045 });
   }
 
   gacha() {
-    // Ascending magic arpeggio.
+    // Ascending milestone arpeggio.
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
-      this.tone({ type: 'triangle', from: f, dur: 0.28, gain: 0.34, delay: i * 0.08 }));
+      this.tone({ type: 'triangle', from: f, dur: 0.24, gain: 0.3, delay: i * 0.075 }));
   }
 
-  /** Two-tone hospital siren for the code-red transition into the critical phase. */
+  /** Short reverse sweep confirming an undo/rewind. */
+  undo() {
+    this.tone({ type: 'triangle', from: 420, to: 260, dur: 0.11, gain: 0.26, filter: 1600 });
+  }
+
+  /** Crisp clinical ping confirming the card scanner (lifeline) activated. */
+  lifeline() {
+    this.tone({ type: 'sine', from: 880, dur: 0.09, gain: 0.22 });
+    this.tone({ type: 'sine', from: 1320, dur: 0.12, gain: 0.2, delay: 0.06 });
+  }
+
+  /** Warm two-step resolution chord when a patient is stabilized. */
+  victory() {
+    this.tone({ type: 'triangle', from: 523.25, dur: 0.2, gain: 0.26 });
+    this.tone({ type: 'triangle', from: 659.25, dur: 0.22, gain: 0.26, delay: 0.09 });
+    this.tone({ type: 'sine', from: 783.99, dur: 0.3, gain: 0.28, delay: 0.18 });
+  }
+
+  /** Low, calm descending cue when a patient is lost (ghosted). */
+  defeat() {
+    this.tone({ type: 'triangle', from: 220, to: 145, dur: 0.24, gain: 0.3, filter: 650 });
+    this.tone({ type: 'sine', from: 145, to: 98, dur: 0.34, gain: 0.32, delay: 0.16, filter: 500 });
+  }
+
+  /** Two-tone hospital monitor alert for the code-red transition (softened triangle). */
   siren() {
     for (let i = 0; i < 3; i++) {
-      this.tone({ type: 'sawtooth', from: 960, dur: 0.22, gain: 0.3, filter: 1600, delay: i * 0.5 });
-      this.tone({ type: 'sawtooth', from: 720, dur: 0.22, gain: 0.3, filter: 1600, delay: i * 0.5 + 0.25 });
+      this.tone({ type: 'triangle', from: 880, dur: 0.2, gain: 0.24, filter: 1400, delay: i * 0.48 });
+      this.tone({ type: 'triangle', from: 660, dur: 0.2, gain: 0.24, filter: 1400, delay: i * 0.48 + 0.24 });
     }
   }
 
-  /** One soft clock tick (used by the looping triage alarm). */
+  /** Clean monitor pulse for the final 10 seconds countdown. */
   tick() {
-    this.tone({ type: 'square', from: 1400, to: 900, dur: 0.05, gain: 0.22, filter: 2500 });
+    this.tone({ type: 'triangle', from: 1100, to: 820, dur: 0.04, gain: 0.2, filter: 2200 });
   }
 }
 
-import { useCodexStore } from '../store/useCodexStore';
-
 const engine = new AudioEngine();
+
+const isSoundEnabled = () => useCodexStore.getState().settings?.soundEnabled ?? true;
 
 export const useGameAudio = () => {
   const alarmRef = useRef<number | null>(null);
 
-  const isSoundEnabled = () => {
-    return useCodexStore.getState().settings?.soundEnabled ?? true;
-  };
+  useEffect(() => {
+    engine.bindUnlock();
+  }, []);
 
-  const playSwipe = (direction: Dir) => {
+  const playSwipe = useCallback((direction: Dir) => {
     if (isSoundEnabled()) engine.swipe(direction);
-  };
-  const playFeedback = (type: 'correct' | 'wrong' | 'lethal', combo = 0) => {
-    if (isSoundEnabled()) {
-      if (type === 'correct') engine.correct(combo);
-      else if (type === 'lethal') engine.lethal();
-      else engine.wrong();
-    }
-  };
-  const playBossCorrect = () => {
-    if (isSoundEnabled()) engine.bossCorrect();
-  };
-  const playGacha = () => {
-    if (isSoundEnabled()) engine.gacha();
-  };
-  const playCodeRed = () => {
-    if (isSoundEnabled()) engine.siren();
-  };
+  }, []);
 
-  const startTriageAlarm = () => {
+  const playFeedback = useCallback((type: 'correct' | 'wrong' | 'lethal', combo = 0) => {
+    if (!isSoundEnabled()) return;
+    if (type === 'correct') engine.correct(combo);
+    else if (type === 'lethal') engine.lethal();
+    else engine.wrong();
+  }, []);
+
+  const playBossCorrect = useCallback(() => {
+    if (isSoundEnabled()) engine.bossCorrect();
+  }, []);
+
+  const playGacha = useCallback(() => {
+    if (isSoundEnabled()) engine.gacha();
+  }, []);
+
+  const playCodeRed = useCallback(() => {
+    if (isSoundEnabled()) engine.siren();
+  }, []);
+
+  const playUndo = useCallback(() => {
+    if (isSoundEnabled()) engine.undo();
+  }, []);
+
+  const playLifeline = useCallback(() => {
+    if (isSoundEnabled()) engine.lifeline();
+  }, []);
+
+  const playVictory = useCallback(() => {
+    if (isSoundEnabled()) engine.victory();
+  }, []);
+
+  const playDefeat = useCallback(() => {
+    if (isSoundEnabled()) engine.defeat();
+  }, []);
+
+  const startTriageAlarm = useCallback(() => {
     if (alarmRef.current !== null) return;
     if (isSoundEnabled()) engine.tick();
     alarmRef.current = window.setInterval(() => {
       if (isSoundEnabled()) engine.tick();
     }, 1000);
-  };
+  }, []);
 
-  const stopTriageAlarm = () => {
+  const stopTriageAlarm = useCallback(() => {
     if (alarmRef.current !== null) {
       clearInterval(alarmRef.current);
       alarmRef.current = null;
     }
+  }, []);
+
+  useEffect(() => () => stopTriageAlarm(), [stopTriageAlarm]);
+
+  return {
+    playSwipe,
+    playFeedback,
+    playBossCorrect,
+    playGacha,
+    playCodeRed,
+    playUndo,
+    playLifeline,
+    playVictory,
+    playDefeat,
+    startTriageAlarm,
+    stopTriageAlarm,
   };
-
-  useEffect(() => () => stopTriageAlarm(), []);
-
-  return { playSwipe, playFeedback, playBossCorrect, playGacha, playCodeRed, startTriageAlarm, stopTriageAlarm };
 };

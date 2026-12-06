@@ -16,7 +16,10 @@ describe('case manifest', () => {
   it('groups ids by area and drops legacy swipe cards', () => {
     expect(groupOf('PROC_PED_X_001_001')).toBe('ped');
     expect(groupOf('PROC_OBG_HEMORRHAGE_HPP_001_001')).toBe('go');
-    expect(groupOf('PROC_NEUR_STROKE_ISCHEMIC_001_001')).toBe('im');
+    expect(groupOf('PROC_NEUR_STROKE_ISCHEMIC_001_001')).toBe('inf_neur');
+    expect(groupOf('PROC_INF_SEPSIS_SOFA_001_001')).toBe('inf_neur');
+    expect(groupOf('PROC_ORL_EPISTAXIS_001_001')).toBe('sub');
+    expect(groupOf('PROC_STATS_DX_METRICS_001_001')).toBe('bases');
     expect(groupOf('SWIPE_LEGACY_001')).toBeNull();
   });
 

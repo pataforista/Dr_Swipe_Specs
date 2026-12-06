@@ -59,7 +59,7 @@ function pickRandom<T>(items: T[], n: number): T[] {
 
 export function App() {
   const [state, send, actorRef] = useMachine(gameMachine);
-  const { playFeedback, playGacha, playCodeRed, startTriageAlarm, stopTriageAlarm } = useGameAudio();
+  const { playFeedback, playGacha, playCodeRed, playUndo, playLifeline, playVictory, playDefeat, startTriageAlarm, stopTriageAlarm } = useGameAudio();
   const { rootRef, vignetteRef, playImpact } = useImpactFeedback();
   const [currentCase, setCurrentCase] = useState<ClinicalCase | null>(null);
   const { addXp, addCoins, registerCaseSolved, unlockPearl, updateSwipeResult, incrementSessions, spendCoins, updateDailyStreak, earnFavors, spendFavors, favors, recordRevive, noteCombo, unlockEarnedAchievements, unlockedPearls, achievements, saveSessionProgress, clearSessionProgress, sessionProgress, stats, dailyStreak, lastPlayedDate, settings = { soundEnabled: true, hapticsEnabled: true }, updateSettings, commitSession, caseProgress } = useCodexStore();
@@ -244,6 +244,7 @@ export function App() {
     if (state.matches('reward') && currentCase) {
       if (rewardedCaseRef.current === currentCase.case_id) return; // already paid out
       rewardedCaseRef.current = currentCase.case_id;
+      playVictory();
       const streakMult = getDailyStreakMultiplier(dailyStreak);
       // The score can go negative (lethal misses), XP never does.
       const xpGained = Math.max(0, Math.floor(state.context.score * streakMult));
@@ -274,7 +275,13 @@ export function App() {
     } else if (!state.matches('reward')) {
       rewardedCaseRef.current = null;
     }
-  }, [state, currentCase, dailyStreak, addXp, addCoins, earnFavors, registerCaseSolved, unlockPearl, showToast]);
+  }, [state, currentCase, dailyStreak, addXp, addCoins, earnFavors, registerCaseSolved, unlockPearl, showToast, playVictory]);
+
+  // Subtle defeat cue once when entering ghosted state
+  const isGhosted = state.matches('ghosted');
+  useEffect(() => {
+    if (isGhosted) playDefeat();
+  }, [isGhosted, playDefeat]);
 
   // Cases without a boss triad (or with 0 questions) skip the ShockRoom instead
   // of crashing on questions[currentStep].
@@ -560,11 +567,13 @@ export function App() {
     if (state.context.undoCharges > 0) {
       clearUndoFeedback();
       send({ type: 'UNDO_SWIPE' });
+      playUndo();
       triggerHaptic('warning');
     } else if (stats.coins >= UNDO_COST && spendCoins(UNDO_COST)) {
       clearUndoFeedback();
       send({ type: 'BUY_UNDO' });
       send({ type: 'UNDO_SWIPE' });
+      playUndo();
       triggerHaptic('criticalSuccess');
       showToast("+1 Deshacer", 'coins');
     }
@@ -587,9 +596,10 @@ export function App() {
     if (isLoadingCase || isPaused) return;
     if (spendCoins(LIFELINE_COST)) {
       send({ type: 'USE_LIFELINE' });
+      playLifeline();
       triggerHaptic('warning');
     }
-  }, [isLoadingCase, isPaused, spendCoins, send]);
+  }, [isLoadingCase, isPaused, spendCoins, send, playLifeline]);
 
 
   const handleBossGhosted = useCallback((error: string) => {
@@ -687,24 +697,44 @@ export function App() {
               );
             })()}
             
-            {/* Specialty Selector Chips */}
-            <div className="mb-6 sm:mb-8 text-center max-w-sm w-full z-20">
-              <span className="text-xs font-black text-slate-500 uppercase tracking-widest block mb-2.5 lettering">SELECCIONAR ESPECIALIDAD:</span>
-              <div className="flex flex-wrap justify-center gap-2">
+            {/* Specialty Selector Chips: major ENARM areas separated, minor areas grouped */}
+            <div className="mb-6 sm:mb-8 text-center max-w-md w-full z-20">
+              <span className="text-xs font-black text-slate-500 uppercase tracking-widest block mb-2.5 lettering">ESPECIALIDAD:</span>
+              <div className="flex flex-wrap justify-center gap-2 mb-2.5">
                 {[
                   { id: 'all', label: 'Mixta' },
                   { id: 'im', label: 'Med. Interna' },
                   { id: 'ped', label: 'Pediatría' },
                   { id: 'go', label: 'Gineco-Obstetricia' },
-                  { id: 'surg', label: 'Cirugía' }
+                  { id: 'surg', label: 'Cirugía' },
                 ].map(spec => (
                   <button
                     key={spec.id}
                     onClick={() => setSelectedSpecialty(spec.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-black tracking-wider uppercase transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-black tracking-wider uppercase transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
                       selectedSpecialty === spec.id
                         ? 'bg-primary border-primary text-white shadow-sm'
                         : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                    }`}
+                  >
+                    {spec.label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1.5">Otras áreas agrupadas</span>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {[
+                  { id: 'inf_neur', label: 'Infecto · Neuro' },
+                  { id: 'sub', label: 'ORL · Derm · Oftalmo · Psiq' },
+                  { id: 'bases', label: 'Estadística · Inglés · Prev.' },
+                ].map(spec => (
+                  <button
+                    key={spec.id}
+                    onClick={() => setSelectedSpecialty(spec.id)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold tracking-wide transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
+                      selectedSpecialty === spec.id
+                        ? 'bg-primary border-primary text-white shadow-sm'
+                        : 'bg-white/80 border-slate-200 text-slate-600 hover:border-slate-300'
                     }`}
                   >
                     {spec.label}
