@@ -4,7 +4,7 @@ import { X, Award } from 'lucide-react';
 import { useCodexStore } from '../store/useCodexStore';
 import { ACHIEVEMENTS, buildAchievementSnapshot } from '../utils/achievementsEngine';
 import { getSpecialtyStats } from '../utils/codexStats';
-import { pickDialog, MENTOR_NAMES } from '../utils/dialogEngine';
+import { pickDialog, MENTOR_NAMES, mentorSpriteUrl } from '../utils/dialogEngine';
 
 interface CodexScreenProps {
   onClose: () => void;
@@ -52,8 +52,12 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
         </button>
       </div>
 
-      <div className="flex items-start gap-3 mb-4 relative z-10 bg-slate-50 rounded-2xl p-3 border border-slate-100">
-        <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center font-black text-xs text-slate-700 flex-shrink-0">{greeting.quien === 'navarro' ? 'NV' : 'VZ'}</div>
+      <div className="flex items-center gap-3 mb-4 relative z-10 bg-slate-50 rounded-2xl p-3 border border-slate-100">
+        <img
+          src={mentorSpriteUrl(greeting.quien, 'neutral') ?? undefined}
+          alt={MENTOR_NAMES[greeting.quien]}
+          className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0 shadow-sm"
+        />
         <p className="text-xs text-slate-600 leading-relaxed italic">
           <span className="font-black not-italic text-slate-700">{MENTOR_NAMES[greeting.quien]}: </span>
           {greeting.texto}

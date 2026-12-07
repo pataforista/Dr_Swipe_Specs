@@ -58,6 +58,15 @@ export function seededRng(seed: string): () => number {
 /** Mentors who sign per-card comments ("Castillo: …"). The cases use more
  *  voices than the two in the dialog pools; unknown or unsigned → null. */
 export type CommentSigner = 'navarro' | 'vazquez' | 'castillo' | 'mendoza' | 'lopez';
+export type MentorExpression = 'neutral' | 'happy' | 'angry' | 'shocked';
+
+const SPRITE_SIGNERS = new Set<CommentSigner>(['navarro', 'vazquez', 'castillo', 'mendoza']);
+
+/** Returns the kawaii mentor sprite URL for a signer + expression, or null if none exists. */
+export function mentorSpriteUrl(signer: CommentSigner | null | undefined, expression: MentorExpression = 'neutral'): string | null {
+  if (!signer || !SPRITE_SIGNERS.has(signer)) return null;
+  return `${import.meta.env.BASE_URL}sprites/mentors/${signer}_${expression}.webp`;
+}
 
 const SIGNERS: Record<string, CommentSigner> = {
   navarro: 'navarro', vazquez: 'vazquez', castillo: 'castillo', mendoza: 'mendoza', lopez: 'lopez',

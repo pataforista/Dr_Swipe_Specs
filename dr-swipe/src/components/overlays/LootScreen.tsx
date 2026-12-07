@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Trophy, Zap, Coins, BookOpen } from 'lucide-react';
 import type { EnarmPearl } from '../../types/game';
 import { useCountUp } from '../../hooks/useCountUp';
-import { MENTOR_NAMES, type MentorLine } from '../../utils/dialogEngine';
+import { MENTOR_NAMES, mentorSpriteUrl, type MentorLine } from '../../utils/dialogEngine';
 
 interface LootScreenProps {
   score: number;
@@ -49,10 +49,17 @@ export const LootScreen: React.FC<LootScreenProps> = ({
         <h2 className="text-4xl sm:text-5xl font-black text-slate-800 lettering uppercase tracking-tight">Botín de Guardia</h2>
         <div className="h-1 w-24 bg-amber-200 mx-auto mt-2 rounded-full" />
         {mentorLine && (
-          <p className="mt-4 text-xs sm:text-sm text-slate-600 leading-relaxed italic normal-case">
-            <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[mentorLine.quien]}: </span>
-            {mentorLine.texto}
-          </p>
+          <div className="mt-4 flex items-center justify-center gap-2.5 text-left bg-[#FEFAFF] border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5">
+            <img
+              src={mentorSpriteUrl(mentorLine.quien, isPerfect ? 'happy' : 'neutral') ?? undefined}
+              alt={MENTOR_NAMES[mentorLine.quien]}
+              className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0 shadow-sm"
+            />
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic normal-case">
+              <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[mentorLine.quien]}: </span>
+              {mentorLine.texto}
+            </p>
+          </div>
         )}
       </div>
 

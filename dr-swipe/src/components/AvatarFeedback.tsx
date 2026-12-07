@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Skull, ArrowLeft, ArrowRight, Stethoscope } from 'lucide-react';
-import type { CommentSigner } from '../utils/dialogEngine';
+import { mentorSpriteUrl, type CommentSigner } from '../utils/dialogEngine';
 import ErrorBoundary from './ErrorBoundary';
 
 interface AvatarFeedbackProps {
@@ -59,6 +59,7 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
 
   const validDoctor = doctor && doctor in mentorInitials ? doctor : null;
   const validExpression = (expression in expressionColors) ? expression : 'neutral';
+  const spriteSrc = mentorSpriteUrl(validDoctor, validExpression);
 
   const avatarMotion = {
     neutral: { scale: 1, rotate: 0 },
@@ -82,16 +83,24 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
             transition={{ duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }}
             className="flex items-start gap-2 py-0 px-3 relative pointer-events-none max-w-sm w-full"
           >
-            {/* Avatar Circle - Styled as a circular sticker */}
+            {/* Avatar Circle - Styled as a kawaii circular sticker */}
             <motion.div
-              key={`avatar-${validExpression}`}
+              key={`avatar-${validDoctor ?? 'team'}-${validExpression}`}
               animate={avatarMotion[validExpression]}
               transition={{ duration: 0.6, ease: 'easeInOut' }}
-              className={`w-10 sm:w-12 h-10 sm:h-12 flex-shrink-0 rounded-full flex items-center justify-center shadow-md relative z-10 border-4 border-white bg-slate-100 transition-colors duration-500`}
+              className="w-12 sm:w-14 h-12 sm:h-14 flex-shrink-0 rounded-full flex items-center justify-center shadow-md relative z-10 border-4 border-white bg-white transition-colors duration-500"
             >
-              <span className="relative z-10 font-black text-xs sm:text-sm text-slate-700 tracking-wider">
-                {validDoctor ? mentorInitials[validDoctor] : <Stethoscope className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />}
-              </span>
+              {spriteSrc ? (
+                <img
+                  src={spriteSrc}
+                  alt={validDoctor ? mentorNames[validDoctor] : 'Equipo médico'}
+                  className="w-full h-full object-cover rounded-full relative z-10"
+                />
+              ) : (
+                <span className="relative z-10 font-black text-xs sm:text-sm text-slate-700 tracking-wider">
+                  {validDoctor ? mentorInitials[validDoctor] : <Stethoscope className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />}
+                </span>
+              )}
 
               {/* Playful ring pulse for high emotion */}
               {(validExpression === 'angry' || validExpression === 'shocked') && (

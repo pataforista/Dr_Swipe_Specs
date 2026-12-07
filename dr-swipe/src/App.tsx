@@ -14,7 +14,7 @@ import { triggerHaptic } from './utils/hapticFeedback';
 import { calculatePerfectRoundBonus, getDailyStreakMultiplier, computeTimeLimit, computeAdaptiveDifficulty, isLethalCard, COMBO_MILESTONES } from './utils/scoringEngine';
 import { safeStorage } from './utils/safeStorage';
 import { LIFELINE_COST, UNDO_COST } from './store/useCodexStore';
-import { pickDialog, seededRng, greetingContext, MENTOR_NAMES, splitSignature, readingTimeMs, type CommentSigner } from './utils/dialogEngine';
+import { pickDialog, seededRng, greetingContext, MENTOR_NAMES, mentorSpriteUrl, splitSignature, readingTimeMs, type CommentSigner } from './utils/dialogEngine';
 import { favorsForCase, REVIVE_FAVOR_COST } from './utils/favorsEngine';
 import { computeSuccessOutcome } from './utils/rewardsEngine';
 import { useCodexStore, type SessionProgress } from './store/useCodexStore';
@@ -628,10 +628,17 @@ export function App() {
             <h2 className="text-3xl sm:text-5xl font-black text-slate-800 lettering mb-3 sm:mb-4 break-words">{currentCase.patient_intro.name}</h2>
             <div className="bg-slate-50 p-4 sm:p-6 rounded-2xl mb-4 border-2 border-dashed border-slate-100 italic lettering text-base sm:text-lg">"{currentCase.patient_intro.arrival_scenario}"</div>
             {introLine && (
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic mb-6 sm:mb-8">
-                <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[introLine.quien]}: </span>
-                {introLine.texto}
-              </p>
+              <div className="flex items-center gap-2.5 text-left bg-[#FEFAFF] border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8">
+                <img
+                  src={mentorSpriteUrl(introLine.quien, 'neutral') ?? undefined}
+                  alt={MENTOR_NAMES[introLine.quien]}
+                  className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0 shadow-sm"
+                />
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
+                  <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[introLine.quien]}: </span>
+                  {introLine.texto}
+                </p>
+              </div>
             )}
             <button
               onClick={() => {
@@ -677,15 +684,27 @@ export function App() {
         return (
           <div role="main" className="fixed inset-0 bg-paper overflow-y-auto overscroll-contain z-[120]" style={{ touchAction: 'pan-y' }}>
            <div className="min-h-full flex flex-col items-center justify-center p-4 sm:p-8">
-            <div className="text-center mb-6 sm:mb-10">
-              <span className="text-xs font-black tracking-widest text-primary uppercase mb-2 block lettering">NOTAS DE ESTUDIO</span>
+            <div className="text-center mb-5 sm:mb-8 flex flex-col items-center">
+              <img
+                src={`${import.meta.env.BASE_URL}sprites/emblem.webp`}
+                alt="Dr. Swipe"
+                className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl border-4 border-white shadow-md mb-2 object-cover bg-[#FEFAFF]"
+              />
+              <span className="text-xs font-black tracking-widest text-primary uppercase mb-1 block lettering">NOTAS DE ESTUDIO</span>
               <h1 className="text-5xl sm:text-6xl md:text-7xl font-black text-slate-800 lettering drop-shadow-sm">Dr. Swipe</h1>
               <div className="h-2 w-32 sm:w-48 washi-tape mx-auto mt-3 sm:mt-4 rotate-1" />
             </div>
-            <p className="max-w-xs text-center text-xs sm:text-sm text-slate-600 leading-relaxed italic mb-4 sm:mb-6 px-4">
-              <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[menuGreeting.quien]}: </span>
-              {menuGreeting.texto}
-            </p>
+            <div className="max-w-xs flex items-center gap-2.5 text-left bg-white/80 border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5 mb-4 sm:mb-6 shadow-sm">
+              <img
+                src={mentorSpriteUrl(menuGreeting.quien, 'neutral') ?? undefined}
+                alt={MENTOR_NAMES[menuGreeting.quien]}
+                className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0"
+              />
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
+                <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[menuGreeting.quien]}: </span>
+                {menuGreeting.texto}
+              </p>
+            </div>
             {dailyStreak > 0 && (() => {
               const playedToday = lastPlayedDate === new Date().toISOString().slice(0, 10);
               return (
@@ -890,10 +909,17 @@ export function App() {
             <div className="bg-rose-50 p-4 sm:p-6 rounded-2xl mb-4 border-2 border-dashed border-rose-100 italic lettering text-base sm:text-lg">
               "{state.context.fatalError || 'El paciente sufrió una complicación letal.'}"
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-6 sm:mb-8 italic">
-              <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[ghostedLine.quien]}: </span>
-              {ghostedLine.texto}
-            </p>
+            <div className="flex items-center gap-2.5 text-left bg-[#FEFAFF] border border-[#EFD3D7] rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8">
+              <img
+                src={mentorSpriteUrl(ghostedLine.quien, 'shocked') ?? undefined}
+                alt={MENTOR_NAMES[ghostedLine.quien]}
+                className="w-11 h-11 rounded-full bg-white border-2 border-[#EFD3D7] object-cover flex-shrink-0 shadow-sm"
+              />
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
+                <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[ghostedLine.quien]}: </span>
+                {ghostedLine.texto}
+              </p>
+            </div>
             <div className="flex flex-col gap-3 sm:gap-4">
               {favors >= REVIVE_FAVOR_COST && !state.context.isEnarmMode && (
                 <button

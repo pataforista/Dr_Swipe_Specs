@@ -48,15 +48,20 @@ export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, m
         <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-32 h-8 bg-amber-500/20 backdrop-blur-md rotate-2 border border-amber-500/10 z-10" />
 
         <div className="p-6 sm:p-8 relative">
-          {/* 1. Grade Stamp (Delay: 0ms) */}
+          {/* 1. Grade Stamp (Delay: 0ms) — kawaii rubber stamp SVG frame */}
           <motion.div 
             variants={STAMP_VARIANTS}
             initial="hidden"
             animate="visible"
-            className={`absolute top-6 right-6 w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 flex items-center justify-center text-4xl sm:text-5xl font-black lettering opacity-90 ${gradeColors[metrics.grade]}`}
+            className={`absolute top-5 right-5 w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center text-4xl sm:text-5xl font-black lettering opacity-95 ${gradeColors[metrics.grade]}`}
             style={{ textShadow: '2px 2px 0px rgba(255,255,255,0.8)' }}
           >
-            {metrics.grade}
+            <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+              <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="3.5" />
+              <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 3" />
+              <path d="M50 8 L52 13 L57 13 L53 16 L54.5 21 L50 18 L45.5 21 L47 16 L43 13 L48 13 Z" fill="currentColor" opacity="0.85" />
+            </svg>
+            <span className="relative z-10 mt-1">{metrics.grade}</span>
           </motion.div>
 
           {/* 2. Title (Delay: 200ms) */}
