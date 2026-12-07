@@ -14,7 +14,7 @@ import { triggerHaptic } from './utils/hapticFeedback';
 import { calculatePerfectRoundBonus, getDailyStreakMultiplier, computeTimeLimit, computeAdaptiveDifficulty, isLethalCard, COMBO_MILESTONES } from './utils/scoringEngine';
 import { safeStorage } from './utils/safeStorage';
 import { LIFELINE_COST, UNDO_COST } from './store/useCodexStore';
-import { pickDialog, seededRng, greetingContext, MENTOR_NAMES, mentorSpriteUrl, splitSignature, readingTimeMs, type CommentSigner } from './utils/dialogEngine';
+import { pickDialog, seededRng, greetingContext, MENTOR_NAMES, mentorSpriteUrl, preloadMentorSprites, splitSignature, readingTimeMs, type CommentSigner } from './utils/dialogEngine';
 import { favorsForCase, REVIVE_FAVOR_COST } from './utils/favorsEngine';
 import { computeSuccessOutcome } from './utils/rewardsEngine';
 import { useCodexStore, type SessionProgress } from './store/useCodexStore';
@@ -117,6 +117,28 @@ export function App() {
   const statsTrapRef = useFocusTrap<HTMLDivElement>(showStats, () => setShowStats(false));
   const codexTrapRef = useFocusTrap<HTMLDivElement>(showCodex, () => setShowCodex(false));
   const retroTrapRef = useFocusTrap<HTMLDivElement>(showRetro, () => setShowRetro(false));
+
+  useEffect(() => { preloadMentorSprites(); }, []);
+
+  // A phone held sideways leaves ~390px of height: the HUD, the card and the
+  // action row cannot all fit, so the shift pauses and asks to rotate instead
+  // of clipping the card. The installed PWA is locked to portrait; this only
+  // happens in the browser.
+  const CRAMPED_LANDSCAPE = '(orientation: landscape) and (max-height: 520px)';
+  const [isCrampedLandscape, setIsCrampedLandscape] = useState(
+    () => typeof window !== 'undefined' && !!window.matchMedia?.(CRAMPED_LANDSCAPE).matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.(CRAMPED_LANDSCAPE);
+    if (!mq) return;
+    const onChange = () => {
+      setIsCrampedLandscape(mq.matches);
+      // Rotated mid-shift: stop the clock until the phone is upright again.
+      if (mq.matches && actorRef.getSnapshot().matches('triage')) setIsPaused(true);
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [actorRef]);
 
   const toastQueueRef = useRef(new ToastQueue());
   const toastTimersRef = useRef<number[]>([]);
@@ -622,16 +644,19 @@ export function App() {
     if (showIntro && currentCase) {
       return (
         <div className="fixed inset-0 bg-paper flex flex-col items-center justify-center p-4 sm:p-8 z-[120] overflow-y-auto">
-          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="paper-sheet p-6 sm:p-10 max-w-md w-full text-center shadow-xl relative bg-white my-auto shrink-0">
+          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="paper-sheet p-6 sm:p-10 short:p-5 short:sm:p-6 land:p-4 land:sm:p-4 max-w-md land:max-w-3xl w-full text-center shadow-xl relative bg-white my-auto shrink-0 land:grid land:grid-cols-2 land:gap-5 land:items-center">
+            <div>
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 sm:w-40 h-6 sm:h-8 washi-tape -rotate-1 shadow-sm" />
-            <span className="text-xs font-bold text-slate-500 uppercase lettering block mt-3 sm:mt-4 mb-1 sm:mb-2">EXPEDIENTE MÉDICO</span>
-            <h2 className="text-3xl sm:text-5xl font-black text-slate-800 lettering mb-3 sm:mb-4 break-words">{currentCase.patient_intro.name}</h2>
-            <div className="bg-slate-50 p-4 sm:p-6 rounded-2xl mb-4 border-2 border-dashed border-slate-100 italic lettering text-base sm:text-lg">"{currentCase.patient_intro.arrival_scenario}"</div>
+            <span className="text-xs font-bold text-slate-500 uppercase lettering block mt-3 sm:mt-4 land:mt-2 mb-1 sm:mb-2">EXPEDIENTE MÉDICO</span>
+            <h2 className="text-3xl sm:text-5xl short:sm:text-4xl land:text-2xl land:sm:text-3xl font-black text-slate-800 lettering mb-3 sm:mb-4 land:mb-2 land:sm:mb-2 break-words">{currentCase.patient_intro.name}</h2>
+            <div className="bg-slate-50 p-4 sm:p-6 short:p-3 short:sm:p-4 rounded-2xl mb-4 land:mb-0 border-2 border-dashed border-slate-100 italic lettering text-base sm:text-lg short:sm:text-base land:text-sm land:sm:text-sm">"{currentCase.patient_intro.arrival_scenario}"</div>
+            </div>
+            <div>
             {introLine && (
-              <div className="flex items-center gap-2.5 text-left bg-[#FEFAFF] border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8">
+              <div className="flex items-center gap-2.5 text-left bg-[#FEFAFF] border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8 short:mb-4 short:sm:mb-4 land:mb-3 land:sm:mb-3">
                 <img
                   src={mentorSpriteUrl(introLine.quien, 'neutral') ?? undefined}
-                  alt={MENTOR_NAMES[introLine.quien]}
+                  alt=""
                   className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0 shadow-sm"
                 />
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
@@ -644,6 +669,8 @@ export function App() {
               onClick={() => {
                 setShowIntro(false);
                 setTimeLeft(timeLimitRef.current);
+                // Started sideways: begin paused on the rotate hint, clock stopped.
+                if (isCrampedLandscape) setIsPaused(true);
                 if (pendingResumeRef.current) {
                   const snapshot = pendingResumeRef.current;
                   pendingResumeRef.current = null;
@@ -671,10 +698,11 @@ export function App() {
                   send({ type: 'CONTINUE_SHIFT', deck: pendingDeckRef.current, puzzle: currentCase.enarm_pearl ?? currentCase.perla_enarm, isSandiaMode: isStudyModeActive, isEnarmMode: isEnarmModeActive, case_id: currentCase.case_id });
                 }
               }}
-              className="marker-btn w-full py-4 sm:py-5 text-base sm:text-xl group"
+              className="marker-btn w-full py-4 sm:py-5 short:py-3 short:sm:py-3 text-base sm:text-xl short:sm:text-base group"
             >
               INICIAR CONSULTA
             </button>
+            </div>
           </motion.div>
         </div>
       );
@@ -683,24 +711,28 @@ export function App() {
       case state.matches('idle'):
         return (
           <div role="main" className="fixed inset-0 bg-paper overflow-y-auto overscroll-contain z-[120]" style={{ touchAction: 'pan-y' }}>
-           <div className="min-h-full flex flex-col items-center justify-center p-4 sm:p-8">
-            <div className="text-center mb-5 sm:mb-8 flex flex-col items-center">
+           <div className="min-h-full flex flex-col items-center justify-center p-4 sm:p-8 short:p-3 short:sm:p-4 tiny:py-2 land:flex-row land:gap-8 land:py-1">
+            {/* Hero column (side by side with the controls on a landscape phone) */}
+            <div className="flex flex-col items-center land:max-w-[18rem]">
+            <div className="text-center mb-5 sm:mb-5 short:mb-3 tiny:mb-2 flex flex-col items-center short:flex-row short:gap-3 land:flex-col land:gap-0">
               <img
                 src={`${import.meta.env.BASE_URL}sprites/emblem.webp`}
                 alt="Dr. Swipe"
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl border-4 border-white shadow-md mb-2 object-cover bg-[#FEFAFF]"
+                className="w-24 h-24 sm:w-28 sm:h-28 short:w-16 short:h-16 short:sm:w-16 short:sm:h-16 tiny:w-12 tiny:h-12 short:mb-0 land:mb-1 rounded-3xl short:rounded-2xl border-4 border-white shadow-md mb-2 object-cover bg-[#FEFAFF]"
               />
-              <span className="text-xs font-black tracking-widest text-primary uppercase mb-1 block lettering">NOTAS DE ESTUDIO</span>
-              <h1 className="text-5xl sm:text-6xl md:text-7xl font-black text-slate-800 lettering drop-shadow-sm">Dr. Swipe</h1>
-              <div className="h-2 w-32 sm:w-48 washi-tape mx-auto mt-3 sm:mt-4 rotate-1" />
+              <div className="flex flex-col items-center short:items-start land:items-center">
+              <span className="text-xs font-black tracking-widest text-primary uppercase mb-1 short:mb-0 block lettering">NOTAS DE ESTUDIO</span>
+              <h1 className="text-5xl sm:text-6xl md:text-7xl short:text-4xl short:sm:text-5xl short:md:text-5xl tiny:text-3xl font-black text-slate-800 lettering drop-shadow-sm">Dr. Swipe</h1>
+              <div className="h-2 w-32 sm:w-48 washi-tape mx-auto mt-3 sm:mt-4 short:mt-1.5 short:sm:mt-1.5 short:w-28 short:mx-0 land:mx-auto rotate-1" />
+              </div>
             </div>
-            <div className="max-w-xs flex items-center gap-2.5 text-left bg-white/80 border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5 mb-4 sm:mb-6 shadow-sm">
+            <div className="max-w-xs flex items-center gap-2.5 text-left bg-white/80 border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5 short:py-1.5 mb-4 sm:mb-5 short:mb-3 short:sm:mb-3 tiny:mb-2 land:mb-0 shadow-sm">
               <img
                 src={mentorSpriteUrl(menuGreeting.quien, 'neutral') ?? undefined}
-                alt={MENTOR_NAMES[menuGreeting.quien]}
-                className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0"
+                alt=""
+                className="w-11 h-11 tiny:w-9 tiny:h-9 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0"
               />
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
+              <p className="text-xs sm:text-sm short:sm:text-xs tiny:text-[11px] text-slate-600 leading-relaxed short:leading-snug italic">
                 <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[menuGreeting.quien]}: </span>
                 {menuGreeting.texto}
               </p>
@@ -708,7 +740,7 @@ export function App() {
             {dailyStreak > 0 && (() => {
               const playedToday = lastPlayedDate === new Date().toISOString().slice(0, 10);
               return (
-                <div className={`flex items-center gap-2 px-4 sm:px-6 py-2 rounded-2xl mb-6 sm:mb-10 shadow-sm font-bold lettering uppercase text-xs ${
+                <div className={`flex items-center gap-2 px-4 sm:px-6 py-2 rounded-2xl mb-5 sm:mb-6 short:mb-3 short:sm:mb-3 land:mt-3 land:mb-0 short:py-1.5 shadow-sm font-bold lettering uppercase text-xs ${
                   playedToday ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-600 animate-pulse'
                 }`}>
                   Racha: {dailyStreak} Días{!playedToday && ' — ¡juega hoy para no perderla!'}
@@ -716,10 +748,14 @@ export function App() {
               );
             })()}
             
+            </div>
+
+            {/* Controls column */}
+            <div className="flex flex-col items-center w-full max-w-md land:max-w-sm">
             {/* Specialty Selector Chips: major ENARM areas separated, minor areas grouped */}
-            <div className="mb-6 sm:mb-8 text-center max-w-md w-full z-20">
-              <span className="text-xs font-black text-slate-500 uppercase tracking-widest block mb-2.5 lettering">ESPECIALIDAD:</span>
-              <div className="flex flex-wrap justify-center gap-2 mb-2.5">
+            <div className="mb-5 sm:mb-5 short:mb-3 short:sm:mb-3 tiny:mb-2 land:mb-2 text-center max-w-md w-full z-20">
+              <span className="text-xs font-black text-slate-500 uppercase tracking-widest block mb-2.5 short:mb-1.5 land:mb-1 lettering">ESPECIALIDAD:</span>
+              <div className="flex flex-wrap justify-center gap-2 short:gap-1.5 mb-2.5 short:mb-1.5">
                 {[
                   { id: 'all', label: 'Mixta' },
                   { id: 'im', label: 'Med. Interna' },
@@ -730,7 +766,7 @@ export function App() {
                   <button
                     key={spec.id}
                     onClick={() => setSelectedSpecialty(spec.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-black tracking-wider uppercase transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
+                    className={`px-3.5 py-1.5 short:px-3 short:py-1 tiny:py-0.5 tiny:text-[11px] rounded-full text-xs font-black tracking-wider uppercase transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
                       selectedSpecialty === spec.id
                         ? 'bg-primary border-primary text-white shadow-sm'
                         : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
@@ -740,7 +776,7 @@ export function App() {
                   </button>
                 ))}
               </div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1.5">Otras áreas agrupadas</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1.5 short:mb-1 tiny:sr-only">Otras áreas agrupadas</span>
               <div className="flex flex-wrap justify-center gap-1.5">
                 {[
                   { id: 'inf_neur', label: 'Infecto · Neuro' },
@@ -750,7 +786,7 @@ export function App() {
                   <button
                     key={spec.id}
                     onClick={() => setSelectedSpecialty(spec.id)}
-                    className={`px-3 py-1 rounded-full text-[11px] font-bold tracking-wide transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
+                    className={`px-3 py-1 short:py-0.5 tiny:px-2 tiny:text-[10px] rounded-full text-[11px] font-bold tracking-wide transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
                       selectedSpecialty === spec.id
                         ? 'bg-primary border-primary text-white shadow-sm'
                         : 'bg-white/80 border-slate-200 text-slate-600 hover:border-slate-300'
@@ -762,48 +798,49 @@ export function App() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 sm:gap-4 w-full max-w-xs px-2 z-10">
-              <div className="relative group mt-2 mb-4 w-full">
-                <button onClick={() => startNewCase(false, selectedSpecialty, false)} disabled={isLoadingCase} className="marker-btn w-full py-4 sm:py-5 text-base sm:text-xl">
+            <div className="flex flex-col gap-3 sm:gap-4 short:gap-2.5 short:sm:gap-2.5 tiny:gap-1.5 w-full max-w-xs px-2 z-10">
+              <div className="relative group mt-1 mb-2 short:mt-0 short:mb-1 tiny:mb-0 w-full">
+                <button onClick={() => startNewCase(false, selectedSpecialty, false)} disabled={isLoadingCase} className="marker-btn w-full py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base">
                   {isLoadingCase ? 'PREPARANDO...' : 'INICIAR GUARDIA'}
                 </button>
               </div>
 
-              <button onClick={() => startNewCase(true, selectedSpecialty, false)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 text-base sm:text-xl !bg-emerald-700 !border-emerald-600 shadow-emerald-200">
+              <button onClick={() => startNewCase(true, selectedSpecialty, false)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-emerald-700 !border-emerald-600 shadow-emerald-200">
                  {isLoadingCase ? 'PREPARANDO...' : 'MODO ESTUDIO'}
                  <div className="absolute -top-3 right-0 sm:-right-4 bg-amber-400 text-slate-900 font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">SIN DAÑO</div>
               </button>
 
               {/* Modo Simulacro ENARM */}
-              <button onClick={() => startNewCase(false, selectedSpecialty, true)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 text-base sm:text-xl !bg-indigo-700 !border-indigo-600 shadow-indigo-200 transition-all">
+              <button onClick={() => startNewCase(false, selectedSpecialty, true)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-indigo-700 !border-indigo-600 shadow-indigo-200 transition-all">
                  {isLoadingCase ? 'PREPARANDO...' : 'SIMULACRO ENARM'}
                  <div className="absolute -top-3 right-0 sm:-right-4 bg-indigo-500 text-white font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">EXAMEN</div>
               </button>
 
               {/* Repasar Errores Button */}
               {Object.values(caseProgress).some(p => p.nextReviewDate <= Date.now()) && (
-                <button onClick={() => startMistakesRepass()} disabled={isLoadingCase} className="marker-btn py-4 sm:py-5 text-base sm:text-xl !bg-rose-600 !border-rose-500 shadow-rose-200">
+                <button onClick={() => startMistakesRepass()} disabled={isLoadingCase} className="marker-btn py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-rose-600 !border-rose-500 shadow-rose-200">
                    REPASO PENDIENTE
                 </button>
               )}
 
               {sessionProgress && (
-                <button onClick={() => resumeSession()} disabled={isLoadingCase} className="marker-btn py-4 sm:py-5 text-base sm:text-xl !bg-slate-700 !border-slate-600 shadow-slate-200">
+                <button onClick={() => resumeSession()} disabled={isLoadingCase} className="marker-btn py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-slate-700 !border-slate-600 shadow-slate-200">
                    REANUDAR GUARDIA
                 </button>
               )}
 
-              <div className="flex gap-3 justify-center pt-2">
-                <button onClick={() => setShowStats(true)} className="text-sm font-bold text-slate-500 hover:text-primary transition-colors uppercase lettering tracking-widest cursor-pointer px-3 py-2 rounded-lg hover:bg-slate-100">Ver mi diario</button>
+              <div className="flex gap-3 short:gap-1 justify-center pt-2 short:pt-0">
+                <button onClick={() => setShowStats(true)} className="text-sm font-bold text-slate-500 hover:text-primary transition-colors uppercase lettering tracking-widest cursor-pointer px-3 py-2 short:py-1.5 tiny:py-1 land:py-1 rounded-lg hover:bg-slate-100">Ver mi diario</button>
                 <span className="text-slate-300" aria-hidden="true">|</span>
-                <button onClick={() => setShowCodex(true)} className="text-sm font-bold text-slate-500 hover:text-primary transition-colors uppercase lettering tracking-widest cursor-pointer px-3 py-2 rounded-lg hover:bg-slate-100">Códex</button>
+                <button onClick={() => setShowCodex(true)} className="text-sm font-bold text-slate-500 hover:text-primary transition-colors uppercase lettering tracking-widest cursor-pointer px-3 py-2 short:py-1.5 tiny:py-1 land:py-1 rounded-lg hover:bg-slate-100">Códex</button>
                 <span className="text-slate-300" aria-hidden="true">|</span>
-                <button onClick={() => setShowSettings(true)} className="text-sm font-bold text-slate-500 hover:text-primary transition-colors uppercase lettering tracking-widest cursor-pointer px-3 py-2 rounded-lg hover:bg-slate-100">Ajustes</button>
+                <button onClick={() => setShowSettings(true)} className="text-sm font-bold text-slate-500 hover:text-primary transition-colors uppercase lettering tracking-widest cursor-pointer px-3 py-2 short:py-1.5 tiny:py-1 land:py-1 rounded-lg hover:bg-slate-100">Ajustes</button>
               </div>
             </div>
-            <p className="max-w-xs text-center text-xs text-slate-500 leading-snug mt-6 px-4">
+            <p className="max-w-xs text-center text-xs short:text-[10px] text-slate-500 leading-snug mt-4 short:mt-2 tiny:mt-1 land:mt-1 px-4">
               {DISCLAIMER}
             </p>
+            </div>
            </div>
           </div>
         );
@@ -912,7 +949,7 @@ export function App() {
             <div className="flex items-center gap-2.5 text-left bg-[#FEFAFF] border border-[#EFD3D7] rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8">
               <img
                 src={mentorSpriteUrl(ghostedLine.quien, 'shocked') ?? undefined}
-                alt={MENTOR_NAMES[ghostedLine.quien]}
+                alt=""
                 className="w-11 h-11 rounded-full bg-white border-2 border-[#EFD3D7] object-cover flex-shrink-0 shadow-sm"
               />
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
@@ -1020,9 +1057,13 @@ export function App() {
       <RewardToast toast={rewardToast} />
       <AnimatePresence>{isPaused && state.matches('triage') && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-[130] flex flex-col items-center justify-center bg-paper/80 backdrop-blur-sm">
-          <motion.div ref={pauseTrapRef} role="dialog" aria-modal="true" initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="paper-sheet p-10 max-w-xs w-full text-center border-primary/20 shadow-xl relative">
-            <p className="text-slate-500 text-sm italic mb-8 lettering leading-relaxed">"Guardia en pausa. Tus notas están seguras."</p>
-            <button onClick={() => setIsPaused(false)} className="marker-btn w-full py-4 text-sm mb-4">REANUDAR</button>
+          <motion.div ref={pauseTrapRef} role="dialog" aria-modal="true" initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="paper-sheet p-10 land:p-6 max-w-xs w-full text-center border-primary/20 shadow-xl relative">
+            <p className="text-slate-500 text-sm italic mb-8 land:mb-5 lettering leading-relaxed">
+              {isCrampedLandscape
+                ? '"Gira el teléfono en vertical: la tarjeta necesita ese espacio. La guardia te espera en pausa."'
+                : '"Guardia en pausa. Tus notas están seguras."'}
+            </p>
+            <button onClick={() => setIsPaused(false)} className="marker-btn w-full py-4 land:py-3 text-sm mb-4 land:mb-2">REANUDAR</button>
             <button onClick={() => { setIsPaused(false); stopTriageAlarm(); clearSessionProgress(); send({ type: 'RESTART' }); }} className="text-xs font-bold text-slate-500 uppercase py-2 lettering">ABANDONAR</button>
           </motion.div>
         </motion.div>

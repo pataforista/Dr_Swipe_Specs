@@ -68,6 +68,23 @@ export function mentorSpriteUrl(signer: CommentSigner | null | undefined, expres
   return `${import.meta.env.BASE_URL}sprites/mentors/${signer}_${expression}.webp`;
 }
 
+const EXPRESSIONS: MentorExpression[] = ['neutral', 'happy', 'angry', 'shocked'];
+let spritesPreloaded = false;
+
+/** Warms the browser cache with every mentor sprite (~100 KB in total), so the
+ *  first switch to a new expression mid-swipe does not flash an empty circle. */
+export function preloadMentorSprites(): void {
+  if (spritesPreloaded || typeof Image === 'undefined') return;
+  spritesPreloaded = true;
+  for (const signer of SPRITE_SIGNERS) {
+    for (const expression of EXPRESSIONS) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = mentorSpriteUrl(signer, expression)!;
+    }
+  }
+}
+
 const SIGNERS: Record<string, CommentSigner> = {
   navarro: 'navarro', vazquez: 'vazquez', castillo: 'castillo', mendoza: 'mendoza', lopez: 'lopez',
 };

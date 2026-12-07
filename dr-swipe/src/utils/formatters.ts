@@ -1,4 +1,5 @@
 import type { BossQuestion, Card } from '../types/game';
+import { splitSignature } from './dialogEngine';
 
 /**
  * Creates contextual feedback comments based on whether the decision was correct or wrong.
@@ -11,12 +12,9 @@ import type { BossQuestion, Card } from '../types/game';
 export const cleanMentorComment = (comment: string | undefined, isCorrect: boolean, card?: Pick<Card, 'expected_action' | 'safety_flags'>): string => {
   if (!comment) return isCorrect ? "Decisión oportuna." : "Esta decisión no sostiene. Revísala antes de cerrar el caso.";
 
-  let clean = comment;
-  
-  if (comment.includes(':')) {
-    const parts = comment.split(':');
-    clean = parts.slice(1).join(':').trim();
-  }
+  // Strip only a mentor signature ("Castillo: …"). A colon inside the
+  // reasoning itself ("Hipotensión y taquicardia …: descomprime") is content.
+  let clean = splitSignature(comment).text;
   
   // Remove surrounding quotes
   clean = clean.replace(/^"|"$/g, '').trim();
