@@ -55,7 +55,7 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
       <div className="flex items-center gap-3 mb-4 relative z-10 bg-slate-50 rounded-2xl p-3 border border-slate-100">
         <img
           src={mentorSpriteUrl(greeting.quien, 'neutral') ?? undefined}
-          alt={MENTOR_NAMES[greeting.quien]}
+          alt=""
           className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0 shadow-sm"
         />
         <p className="text-xs text-slate-600 leading-relaxed italic">

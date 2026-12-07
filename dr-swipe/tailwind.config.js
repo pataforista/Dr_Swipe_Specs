@@ -6,6 +6,14 @@ export default {
   ],
   theme: {
     extend: {
+      // Height-based variants. The width breakpoints alone gave a 1366x768
+      // laptop or a 320x568 phone the tall layout, which then had to scroll.
+      // Order matters: later ones win (tiny over short, land over both).
+      screens: {
+        short: { raw: '(max-height: 860px)' },
+        tiny: { raw: '(max-height: 620px)' },
+        land: { raw: '(orientation: landscape) and (max-height: 520px)' },
+      },
       // Channels + <alpha-value>: with a bare var() Tailwind 3 silently drops
       // every opacity variant (bg-primary/10, bg-secondary/90...).
       colors: {

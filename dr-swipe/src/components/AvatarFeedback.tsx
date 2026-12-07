@@ -93,7 +93,7 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
               {spriteSrc ? (
                 <img
                   src={spriteSrc}
-                  alt={validDoctor ? mentorNames[validDoctor] : 'Equipo médico'}
+                  alt=""
                   className="w-full h-full object-cover rounded-full relative z-10"
                 />
               ) : (

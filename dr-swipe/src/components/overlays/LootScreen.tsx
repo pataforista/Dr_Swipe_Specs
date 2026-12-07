@@ -30,29 +30,29 @@ export const LootScreen: React.FC<LootScreenProps> = ({
     <motion.div 
       initial={{ opacity: 0, scale: 0.9, y: 30 }} 
       animate={{ opacity: 1, scale: 1, y: 0 }} 
-      className="paper-sheet p-6 sm:p-10 max-w-md w-full text-center shadow-2xl relative mx-4 bg-white overflow-hidden"
+      className="paper-sheet p-6 sm:p-10 short:p-5 short:sm:p-6 max-w-md w-full text-center shadow-2xl relative mx-4 bg-white overflow-hidden"
     >
       {/* Background patterns */}
       <div className="absolute inset-0 medical-grid opacity-[0.03] pointer-events-none" />
       <div className="absolute top-0 left-0 right-0 h-2 bg-secondary" />
 
       {/* Header Container */}
-      <div className="relative z-10 mb-6 sm:mb-8">
+      <div className="relative z-10 mb-6 sm:mb-8 short:mb-4 short:sm:mb-4">
         <motion.div 
           initial={{ rotate: -10, scale: 0 }}
           animate={{ rotate: 5, scale: 1 }}
           transition={{ type: 'spring', delay: 0.2 }}
-          className="w-20 sm:w-24 h-20 sm:h-24 bg-amber-100 rounded-[2rem] flex items-center justify-center mx-auto mb-4 border-4 border-white shadow-lg"
+          className="w-20 sm:w-24 h-20 sm:h-24 short:w-14 short:h-14 short:sm:w-14 short:sm:h-14 short:rounded-2xl bg-amber-100 rounded-[2rem] flex items-center justify-center mx-auto mb-4 short:mb-2 border-4 border-white shadow-lg"
         >
-          <Trophy className="w-10 sm:w-12 h-10 sm:h-12 text-amber-600" aria-hidden="true" />
+          <Trophy className="w-10 sm:w-12 h-10 sm:h-12 short:w-7 short:h-7 short:sm:w-7 short:sm:h-7 text-amber-600" aria-hidden="true" />
         </motion.div>
-        <h2 className="text-4xl sm:text-5xl font-black text-slate-800 lettering uppercase tracking-tight">Botín de Guardia</h2>
+        <h2 className="text-4xl sm:text-5xl short:text-3xl short:sm:text-4xl font-black text-slate-800 lettering uppercase tracking-tight">Botín de Guardia</h2>
         <div className="h-1 w-24 bg-amber-200 mx-auto mt-2 rounded-full" />
         {mentorLine && (
-          <div className="mt-4 flex items-center justify-center gap-2.5 text-left bg-[#FEFAFF] border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5">
+          <div className="mt-4 short:mt-3 flex items-center justify-center gap-2.5 text-left bg-[#FEFAFF] border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5">
             <img
               src={mentorSpriteUrl(mentorLine.quien, isPerfect ? 'happy' : 'neutral') ?? undefined}
-              alt={MENTOR_NAMES[mentorLine.quien]}
+              alt=""
               className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0 shadow-sm"
             />
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic normal-case">
@@ -64,7 +64,7 @@ export const LootScreen: React.FC<LootScreenProps> = ({
       </div>
 
       {/* Items List */}
-      <div className="bg-slate-50 p-5 sm:p-8 rounded-[2.5rem] mb-6 sm:mb-8 border-2 border-dashed border-slate-200 relative z-10 flex flex-col gap-4">
+      <div className="bg-slate-50 p-5 sm:p-8 short:p-3 short:sm:p-4 rounded-[2.5rem] short:rounded-[1.75rem] mb-6 sm:mb-8 short:mb-3 short:sm:mb-3 border-2 border-dashed border-slate-200 relative z-10 flex flex-col gap-4 short:gap-2">
         {/* Experience Item */}
         <div className="flex justify-between items-center group">
           <div className="flex items-center gap-3">
@@ -100,7 +100,7 @@ export const LootScreen: React.FC<LootScreenProps> = ({
 
       {/* ENARM Pearl Display */}
       {pearl && (
-        <div className="bg-amber-50/70 p-4 sm:p-5 rounded-[2rem] border border-amber-100 text-left mb-6 relative overflow-hidden z-10">
+        <div className="bg-amber-50/70 p-4 sm:p-5 short:p-3 rounded-[2rem] border border-amber-100 text-left mb-6 short:mb-3 relative overflow-hidden z-10">
           <div className="absolute top-3 right-3 text-amber-500/30"><BookOpen className="w-4 h-4" aria-hidden="true" /></div>
           <span className="text-xs font-black uppercase text-amber-600 block tracking-widest mb-1 leading-none">Perla ENARM Desbloqueada</span>
           <h4 className="text-sm sm:text-base font-black text-slate-800 mb-1 leading-snug">{pearl.title}</h4>
@@ -110,7 +110,7 @@ export const LootScreen: React.FC<LootScreenProps> = ({
       )}
 
       {/* Utility Message */}
-      <div className="mb-6 sm:mb-8 px-4 relative z-10">
+      <div className="mb-6 sm:mb-8 px-4 relative z-10 short:hidden">
         <p className="text-xs text-slate-500 leading-relaxed font-bold lettering uppercase tracking-wide">
           "Usa tus monedas para ESCANEAR cartas difíciles en futuras consultas. Un buen médico invierte en sus herramientas."
         </p>
@@ -128,7 +128,7 @@ export const LootScreen: React.FC<LootScreenProps> = ({
         )}
         <button 
           onClick={onContinue} 
-          className="marker-btn w-full py-4 sm:py-5 text-base sm:text-xl group shadow-amber-100/50"
+          className="marker-btn w-full py-4 sm:py-5 short:py-3 short:sm:py-3 text-base sm:text-xl short:sm:text-base group shadow-amber-100/50"
         >
           COBRAR Y CONTINUAR
         </button>

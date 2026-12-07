@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect } from 'react';
 import { motion, useIsPresent, useMotionValue, useMotionValueEvent, useTransform, useAnimation, AnimatePresence, type MotionValue, type PanInfo } from 'framer-motion';
 import { X, ClipboardCheck, Dna, Sparkles, Undo2, Coins, Stethoscope, Search, FlaskConical, Pill, ClipboardList, Skull, TriangleAlert, Eye, ArrowLeft, ArrowRight, type LucideIcon } from 'lucide-react';
 import type { Card } from '../types/game';
@@ -28,6 +28,8 @@ interface ExitInfo { direction: 'left' | 'right'; velocity: number }
 // ROOMY the text steps up a size so tall phones aren't left with empty paper.
 type Density = 'compact' | 'normal' | 'roomy';
 const COMPACT_BELOW_PX = 340;
+/** Card text never shrinks below this (≈ text-sm); past it the card scrolls. */
+const MIN_CARD_FONT_PX = 14;
 const ROOMY_FROM_PX = 460;
 const densityFor = (height: number): Density =>
   height < COMPACT_BELOW_PX ? 'compact' : height >= ROOMY_FROM_PX ? 'roomy' : 'normal';
@@ -363,13 +365,40 @@ const DraggableCard: React.FC<DraggableCardProps> = ({
   const getFontSizeClass = (text: string) => {
     const len = text.length;
     // Tall deck: one step up on phones; sm+ sizes are unchanged.
-    const roomy = density === 'roomy';
     if (len < 50) return `${roomy ? 'text-3xl' : 'text-2xl'} sm:text-3xl md:text-4xl`;
     if (len < 100) return `${roomy ? 'text-2xl' : 'text-xl'} sm:text-2xl md:text-3xl`;
     if (len < 150) return `${roomy ? 'text-xl' : 'text-lg'} sm:text-xl md:text-2xl`;
     return `${roomy ? 'text-lg' : 'text-base'} sm:text-lg md:text-xl`;
   };
   const compact = density === 'compact';
+  const roomy = density === 'roomy';
+
+  // The class above is only a starting size picked from the text length and
+  // the screen width. A wide but short screen (a 1366x768 laptop, a small
+  // phone) gave it far less height than the width suggests, so long cards
+  // had to be scrolled inside the card. Shrink the text until it fits the
+  // room the card really has; scrolling stays only as a last resort.
+  const textBoxRef = React.useRef<HTMLDivElement>(null);
+  const textRef = React.useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const box = textBoxRef.current;
+    const p = textRef.current;
+    if (!box || !p) return;
+    const fit = () => {
+      p.style.fontSize = '';
+      let size = parseFloat(getComputedStyle(p).fontSize);
+      while (box.scrollHeight > box.clientHeight + 1 && size > MIN_CARD_FONT_PX) {
+        size -= 1;
+        p.style.fontSize = `${size}px`;
+      }
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    // Only the box is observed: changing the font never resizes it, so no loop.
+    const ro = new ResizeObserver(fit);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [card.card_text, density]);
 
   const threshold = SWIPE_CONFIG.CARD_WIDTH * SWIPE_CONFIG.DRAG_THRESHOLD;
   const rotate = useTransform(x, [-SWIPE_CONFIG.ROTATION_RANGE, SWIPE_CONFIG.ROTATION_RANGE], [-SWIPE_CONFIG.MAX_DRAG_ROTATION, SWIPE_CONFIG.MAX_DRAG_ROTATION]);
@@ -508,7 +537,7 @@ const DraggableCard: React.FC<DraggableCardProps> = ({
       </motion.div>
 
       {/* Header (Subject Tab) - lavender palette */}
-      <div className={`${compact ? 'p-2.5 pl-8' : 'p-4 pl-8'} sm:p-6 sm:pl-14 flex justify-between items-center gap-2 border-b border-[#E7E2F0] ${isLethal ? 'bg-[#FEF2F4]' : isCritical ? 'bg-[#FDFBFF]' : 'bg-[#FEFAFF]'}`}>
+      <div className={`${compact ? 'p-2.5 pl-8' : 'p-4 pl-8'} ${roomy ? 'sm:p-6 sm:pl-14' : 'sm:pl-14'} flex justify-between items-center gap-2 border-b border-[#E7E2F0] ${isLethal ? 'bg-[#FEF2F4]' : isCritical ? 'bg-[#FDFBFF]' : 'bg-[#FEFAFF]'}`}>
         <div className="flex flex-col min-w-0">
           <span className="text-xs font-black uppercase tracking-widest text-slate-500 mb-1">Materia</span>
           <span className="bg-white px-2 sm:px-3 py-1 rounded-lg text-xs font-bold text-slate-600 shadow-sm border border-slate-100 flex items-center gap-1 sm:gap-2 truncate">
@@ -524,12 +553,12 @@ const DraggableCard: React.FC<DraggableCardProps> = ({
       </div>
 
       {/* Main Content Area - with scroll for long content */}
-      <div className={`flex-grow ${compact ? 'p-3 pl-10' : 'p-6 pl-10'} sm:p-10 sm:pl-16 flex flex-col relative overflow-hidden`}>
+      <div className={`flex-grow ${compact ? 'p-3 pl-10' : 'p-6 pl-10'} ${roomy ? 'sm:p-10 sm:pl-16' : 'sm:pl-16'} flex flex-col relative overflow-hidden`}>
          {/* Scrollable container for long text */}
          {/* Centred with my-auto, not justify-center: justify-center pushes
              overflowing text above the scroll origin, where it can't be reached. */}
-         <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col">
-           <p className={`my-auto ruled-text font-semibold leading-relaxed text-slate-800 text-center break-words ${getFontSizeClass(card.card_text)} px-2`}>
+         <div ref={textBoxRef} className="flex-1 overflow-y-auto custom-scrollbar flex flex-col">
+           <p ref={textRef} className={`my-auto ruled-text font-semibold leading-relaxed text-slate-800 text-center break-words ${getFontSizeClass(card.card_text)} px-2`}>
             {card.card_text}
            </p>
          </div>

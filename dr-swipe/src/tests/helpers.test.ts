@@ -37,6 +37,17 @@ describe('formatters unit tests', () => {
     });
   });
 
+  describe('cleanMentorComment signatures', () => {
+    const keepCard: Pick<Card, 'expected_action' | 'safety_flags'> = { expected_action: 'keep', safety_flags: {} };
+
+    it('strips a mentor signature but keeps a colon that is part of the reasoning', () => {
+      expect(cleanMentorComment('Castillo: Descomprime ya.', false, keepCard)).toBe('🎯 DATO CLAVE OMITIDO: Descomprime ya.');
+      expect(cleanMentorComment('Dr. Vázquez: Revisa la glucosa.', false, keepCard)).toBe('🎯 DATO CLAVE OMITIDO: Revisa la glucosa.');
+      const unsigned = 'Hipotensión y taquicardia completan el diagnóstico: descomprime sin esperar la placa.';
+      expect(cleanMentorComment(unsigned, false, keepCard)).toBe(`🎯 DATO CLAVE OMITIDO: ${unsigned}`);
+    });
+  });
+
   describe('cleanMentorComment quips and interjections', () => {
     const keepCard: Pick<Card, 'expected_action' | 'safety_flags'> = { expected_action: 'keep', safety_flags: {} };
 

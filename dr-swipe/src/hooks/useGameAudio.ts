@@ -13,6 +13,8 @@ type Dir = 'left' | 'right';
 /** Major pentatonic, in semitones above the base pitch, capped at one octave. */
 const PENTATONIC_STEPS = [0, 2, 4, 7, 9, 12] as const;
 
+const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
+
 class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -50,11 +52,10 @@ class AudioEngine {
     this.unlockBound = true;
     const unlock = () => {
       this.getCtx();
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
+      for (const ev of UNLOCK_EVENTS) window.removeEventListener(ev, unlock);
     };
-    window.addEventListener('pointerdown', unlock, { passive: true });
-    window.addEventListener('keydown', unlock, { passive: true });
+    // Older iOS Safari only honours resume() from touchend/click, not pointerdown.
+    for (const ev of UNLOCK_EVENTS) window.addEventListener(ev, unlock, { passive: true });
   }
 
   /** A pitched blip with an attack/decay envelope. */
@@ -172,8 +173,11 @@ class AudioEngine {
 
   /** Low, calm descending cue when a patient is lost (ghosted). */
   defeat() {
-    this.tone({ type: 'triangle', from: 220, to: 145, dur: 0.24, gain: 0.3, filter: 650 });
-    this.tone({ type: 'sine', from: 145, to: 98, dur: 0.34, gain: 0.32, delay: 0.16, filter: 500 });
+    // Starts after the lethal hit (~0.45 s) that usually precedes it, so the
+    // two low cues do not pile up into one muddy thud.
+    const d = 0.45;
+    this.tone({ type: 'triangle', from: 220, to: 145, dur: 0.24, gain: 0.3, delay: d, filter: 650 });
+    this.tone({ type: 'sine', from: 145, to: 98, dur: 0.34, gain: 0.32, delay: d + 0.16, filter: 500 });
   }
 
   /** Two-tone hospital monitor alert for the code-red transition (softened triangle). */
