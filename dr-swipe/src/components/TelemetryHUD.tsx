@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Pause, Handshake, UserRound, Shield, Sparkles } from 'lucide-react';
+import { Pause, Handshake, Shield, Sparkles } from 'lucide-react';
+import { internSpriteUrl } from '../utils/dialogEngine';
 
 interface TelemetryHUDProps {
   timeLeft: number;
@@ -100,17 +101,24 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = React.memo(({
           </div>
           {/* Interns live under the health bar: they used to take a whole second
               row of the HUD that was empty on its right side. */}
-          <div className="flex gap-px text-[12px] leading-none mt-0.5" role="img" aria-label={`${lives} de ${maxLives} internos disponibles`}>
-            {Array.from({ length: maxLives }, (_, i) => (
-              <motion.span
-                key={i}
-                aria-hidden="true"
-                animate={i < lives ? { opacity: 1, scale: 1 } : { opacity: 0.2, scale: 0.8 }}
-                className={i < lives ? 'text-primary' : 'text-slate-500'}
-              >
-                <UserRound className="w-3 h-3" strokeWidth={2.5} />
-              </motion.span>
-            ))}
+          <div className="flex gap-0.5 leading-none mt-1" role="img" aria-label={`${lives} de ${maxLives} internos disponibles`}>
+            {Array.from({ length: maxLives }, (_, i) => {
+              const active = i < lives;
+              return (
+                <motion.span
+                  key={i}
+                  aria-hidden="true"
+                  animate={active ? { opacity: 1, scale: 1 } : { opacity: 0.45, scale: 0.88 }}
+                  className="w-4 h-4 rounded-full overflow-hidden bg-white border border-[#CBC0D3] flex-shrink-0 shadow-sm"
+                >
+                  <img
+                    src={internSpriteUrl(active ? 'active' : 'tired')}
+                    alt=""
+                    className={`w-full h-full object-cover ${active ? '' : 'grayscale'}`}
+                  />
+                </motion.span>
+              );
+            })}
           </div>
         </div>
         {state !== 'boss_fight' && (

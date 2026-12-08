@@ -4,7 +4,7 @@ import { X, Award } from 'lucide-react';
 import { useCodexStore } from '../store/useCodexStore';
 import { ACHIEVEMENTS, buildAchievementSnapshot } from '../utils/achievementsEngine';
 import { getSpecialtyStats } from '../utils/codexStats';
-import { pickDialog, MENTOR_NAMES, mentorSpriteUrl } from '../utils/dialogEngine';
+import { MENTOR_NAMES, mentorSpriteUrl, type CommentSigner, type MentorExpression } from '../utils/dialogEngine';
 
 interface CodexScreenProps {
   onClose: () => void;
@@ -15,7 +15,6 @@ type Tab = 'logros' | 'perlas' | 'especialidades';
 export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
   const { stats, unlockedPearls = [], achievements = {}, counters, caseProgress, dailyStreak, favors } = useCodexStore();
   const [tab, setTab] = useState<Tab>('logros');
-  const greeting = useMemo(() => pickDialog('codex'), []);
 
   const current = buildAchievementSnapshot({
     stats, counters, dailyStreak, pearlCount: unlockedPearls.length, caseProgress, favors,
@@ -23,6 +22,64 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
   const unlockedCount = ACHIEVEMENTS.filter(a => a.id in achievements).length;
   const [openedAt] = useState(() => Date.now());
   const specialties = useMemo(() => getSpecialtyStats(caseProgress, openedAt), [caseProgress, openedAt]);
+
+  // Actionable, data-driven mentor briefing instead of a static decorative line:
+  // surfaces due SRS reviews by specialty, mastery progress, and closest locked achievement.
+  const mentorInsight = useMemo((): {
+    who: CommentSigner;
+    expression: MentorExpression;
+    text: string;
+    actionTab?: Tab;
+    actionLabel?: string;
+  } => {
+    const totalSeen = specialties.reduce((n, s) => n + s.seen, 0);
+    const totalMastered = specialties.reduce((n, s) => n + s.mastered, 0);
+    const totalDue = specialties.reduce((n, s) => n + s.due, 0);
+    const topDue = [...specialties].sort((a, b) => b.due - a.due)[0];
+
+    const nextAch = ACHIEVEMENTS
+      .filter(a => !(a.id in achievements))
+      .map(a => {
+        const val = Math.min(current[a.metric] ?? 0, a.umbral);
+        return { def: a, val, ratio: a.umbral > 0 ? val / a.umbral : 0 };
+      })
+      .sort((a, b) => b.ratio - a.ratio)[0];
+
+    if (totalDue > 0 && topDue) {
+      return {
+        who: 'navarro',
+        expression: totalDue >= 5 ? 'angry' : 'neutral',
+        text: `Tiene ${totalDue} ${totalDue === 1 ? 'caso pendiente' : 'casos pendientes'} de repaso hoy (${topDue.due} en ${topDue.label}) · ${totalMastered}/${totalSeen} dominados.`,
+        actionTab: 'especialidades',
+        actionLabel: 'Ver materias',
+      };
+    }
+
+    if (totalSeen > 0) {
+      if (nextAch) {
+        return {
+          who: 'vazquez',
+          expression: 'happy',
+          text: `Repasos al día (${totalMastered}/${totalSeen} casos dominados). Próximo logro: «${nextAch.def.nombre}» (${nextAch.val}/${nextAch.def.umbral}).`,
+          actionTab: 'logros',
+          actionLabel: 'Ver logros',
+        };
+      }
+      return {
+        who: 'navarro',
+        expression: 'happy',
+        text: `Libreta completa: ${unlockedCount}/${ACHIEVEMENTS.length} logros, ${totalMastered}/${totalSeen} casos dominados y ${unlockedPearls.length} perlas ENARM.`,
+      };
+    }
+
+    return {
+      who: 'navarro',
+      expression: 'neutral',
+      text: nextAch
+        ? `Aún sin casos registrados en libreta. Próximo logro: «${nextAch.def.nombre}» (${nextAch.val}/${nextAch.def.umbral}).`
+        : `Complete su primera guardia para registrar dominio por materia y coleccionar perlas ENARM.`,
+    };
+  }, [specialties, achievements, current, unlockedCount, unlockedPearls.length]);
 
   const tabs: { id: Tab; label: string; badge?: string }[] = [
     { id: 'logros', label: 'Logros', badge: `${unlockedCount}/${ACHIEVEMENTS.length}` },
@@ -54,14 +111,25 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
 
       <div className="flex items-center gap-3 mb-4 relative z-10 bg-slate-50 rounded-2xl p-3 border border-slate-100">
         <img
-          src={mentorSpriteUrl(greeting.quien, 'neutral') ?? undefined}
+          src={mentorSpriteUrl(mentorInsight.who, mentorInsight.expression) ?? undefined}
           alt=""
           className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0 shadow-sm"
         />
-        <p className="text-xs text-slate-600 leading-relaxed italic">
-          <span className="font-black not-italic text-slate-700">{MENTOR_NAMES[greeting.quien]}: </span>
-          {greeting.texto}
-        </p>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-slate-600 leading-relaxed">
+            <span className="font-black text-slate-700">{MENTOR_NAMES[mentorInsight.who as keyof typeof MENTOR_NAMES] ?? 'Adjunto'}: </span>
+            {mentorInsight.text}
+          </p>
+          {mentorInsight.actionTab && tab !== mentorInsight.actionTab && (
+            <button
+              type="button"
+              onClick={() => setTab(mentorInsight.actionTab!)}
+              className="mt-1 text-[11px] font-black uppercase tracking-wider text-primary hover:underline cursor-pointer"
+            >
+              {mentorInsight.actionLabel} →
+            </button>
+          )}
+        </div>
       </div>
 
       <div role="tablist" className="flex gap-3 mb-4 border-b border-slate-100 relative z-10 shrink-0">

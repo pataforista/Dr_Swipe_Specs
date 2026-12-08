@@ -68,10 +68,15 @@ export function mentorSpriteUrl(signer: CommentSigner | null | undefined, expres
   return `${import.meta.env.BASE_URL}sprites/mentors/${signer}_${expression}.webp`;
 }
 
+/** Returns the kawaii intern sprite URL (active or tired/relieved). */
+export function internSpriteUrl(state: 'active' | 'tired' = 'active'): string {
+  return `${import.meta.env.BASE_URL}sprites/intern_${state}.webp`;
+}
+
 const EXPRESSIONS: MentorExpression[] = ['neutral', 'happy', 'angry', 'shocked'];
 let spritesPreloaded = false;
 
-/** Warms the browser cache with every mentor sprite (~100 KB in total), so the
+/** Warms the browser cache with every mentor and intern sprite (~110 KB in total), so the
  *  first switch to a new expression mid-swipe does not flash an empty circle. */
 export function preloadMentorSprites(): void {
   if (spritesPreloaded || typeof Image === 'undefined') return;
@@ -82,6 +87,11 @@ export function preloadMentorSprites(): void {
       img.decoding = 'async';
       img.src = mentorSpriteUrl(signer, expression)!;
     }
+  }
+  for (const state of ['active', 'tired'] as const) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = internSpriteUrl(state);
   }
 }
 

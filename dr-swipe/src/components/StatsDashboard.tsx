@@ -1,8 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { X, GraduationCap, FileCheck, TrendingUp, AlertCircle, Target, type LucideIcon } from 'lucide-react';
+import { X, Trophy, FileCheck, TrendingUp, AlertCircle, Target, type LucideIcon } from 'lucide-react';
 import { useCodexStore } from '../store/useCodexStore';
-import { DoodlePlayerCard } from './ui/DoodlePlayerCard';
+import { internSpriteUrl } from '../utils/dialogEngine';
 interface StatsDashboardProps {
   onClose: () => void;
 }
@@ -68,85 +68,73 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
         </button>
       </div>
 
-      {(
-        <>
-          {/* Rank badge */}
-          <div className="flex items-center gap-4 sm:gap-6 mb-6 sm:mb-8 p-4 sm:p-8 bg-slate-50 rounded-[2rem] sm:rounded-[2.5rem] border-2 border-white shadow-inner relative overflow-hidden">
-            <motion.div
-              animate={{ scale: [1, 1.15, 1], rotate: [0, 5, -5, 0] }}
-              transition={{ repeat: Infinity, duration: 3 }}
-              className="text-4xl sm:text-6xl filter drop-shadow-sm relative z-10 flex-shrink-0"
-            >
-              <GraduationCap className="w-10 sm:w-14 h-10 sm:h-14 text-primary" aria-hidden="true" />
-            </motion.div>
-            <div className="relative z-10 min-w-0">
-              <span className="text-xs font-black text-slate-500 uppercase tracking-[0.25em] sm:tracking-[0.3em] block mb-1 sm:mb-2 lettering">RANGO ACTUAL:</span>
-              <span className="text-base sm:text-xl font-bold text-slate-800 lettering tracking-tight break-words">{rank}</span>
-            </div>
-          </div>
+      {/* Rank badge */}
+      <div className="flex items-center gap-4 sm:gap-5 mb-5 sm:mb-7 p-4 sm:p-6 bg-slate-50 rounded-[1.8rem] sm:rounded-[2.2rem] border-2 border-white shadow-inner relative overflow-hidden">
+        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-[#CBC0D3] overflow-hidden shadow-sm flex-shrink-0">
+          <img
+            src={internSpriteUrl('active')}
+            alt=""
+            className="w-full h-full object-cover"
+          />
+        </div>
+        <div className="relative z-10 min-w-0 flex-1">
+          <span className="text-xs font-black text-slate-500 uppercase tracking-[0.22em] block mb-1 lettering">RANGO ACTUAL</span>
+          <span className="text-base sm:text-xl font-bold text-slate-800 lettering tracking-tight break-words block">{rank}</span>
+          <span className="text-[11px] font-bold text-slate-500 mt-0.5 block">
+            {stats.total_sessions} {stats.total_sessions === 1 ? 'guardia jugada' : 'guardias jugadas'}
+          </span>
+        </div>
+      </div>
 
-          {/* XP progress */}
-          <div className="mb-6 sm:mb-8 px-1 sm:px-2 relative z-10">
-            <div className="flex justify-between mb-2 sm:mb-4 items-end gap-2">
-              <span className="text-xs font-black text-slate-500 uppercase tracking-[0.3em] sm:tracking-[0.4em] lettering">EXPERIENCIA</span>
-              <span className="text-xs sm:text-[12px] font-bold text-primary italic lettering">
-                {nextThreshold ? `${stats.xp} / ${nextThreshold.min}` : `${stats.xp} XP`}
-              </span>
-            </div>
-            <div className="w-full h-3 sm:h-4 bg-slate-100 rounded-full overflow-hidden border-2 border-white p-0.5 shadow-inner">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${xpProgress}%` }}
-                transition={{ duration: 1.5, type: 'spring', bounce: 0.2 }}
-                className="h-full bg-primary rounded-full shadow-sm"
-              />
-            </div>
-          </div>
+      {/* XP progress */}
+      <div className="mb-5 sm:mb-7 px-1 sm:px-2 relative z-10">
+        <div className="flex justify-between mb-2 items-end gap-2">
+          <span className="text-xs font-black text-slate-500 uppercase tracking-[0.25em] lettering">
+            {nextThreshold ? `SIGUIENTE: ${nextThreshold.label}` : 'RANGO MÁXIMO'}
+          </span>
+          <span className="text-xs font-bold text-primary italic lettering whitespace-nowrap">
+            {nextThreshold ? `${stats.xp.toLocaleString()} / ${nextThreshold.min.toLocaleString()} XP` : `${stats.xp.toLocaleString()} XP`}
+          </span>
+        </div>
+        <div className="w-full h-3 sm:h-4 bg-slate-100 rounded-full overflow-hidden border-2 border-white p-0.5 shadow-inner">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${xpProgress}%` }}
+            transition={{ duration: 1.5, type: 'spring', bounce: 0.2 }}
+            className="h-full bg-primary rounded-full shadow-sm"
+          />
+        </div>
+      </div>
 
-          {/* Avatar and Best Case */}
-          <div className="mb-8 w-full flex justify-center relative z-10 mt-6">
-            <DoodlePlayerCard name="INTERNO" role={rank}>
-              <div className="flex flex-col items-center">
-                <span className="text-xs font-black text-slate-500 uppercase tracking-widest mb-1">Mejor Caso</span>
-                <span className="text-3xl font-bold text-[#fbbc05]" style={{ fontFamily: '"Fraunces", serif' }}>
-                  {stats.best_score ?? 0}
-                </span>
-              </div>
-            </DoodlePlayerCard>
-          </div>
+      {/* Stats 2x2 grid */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-5 sm:mb-7 relative z-10">
+        <StatCard label="RESUELTOS" value={stats.cases_solved} icon={FileCheck} color="primary" />
+        <StatCard label="MEJOR CASO" value={stats.best_score ?? 0} icon={Trophy} color="secondary" />
+        <StatCard label="ACIERTOS" value={stats.correct_swipes} icon={TrendingUp} color="primary" />
+        <StatCard label="FALLOS" value={stats.mistakes} icon={AlertCircle} color="accent-alert" />
+      </div>
 
-          {/* Stats grid */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 mb-6 sm:mb-8 relative z-10">
-            <StatCard label="RESUELTOS" value={stats.cases_solved} icon={FileCheck} color="primary" />
-            <StatCard label="ACIERTOS" value={stats.correct_swipes} icon={TrendingUp} color="primary" />
-            <div className="col-span-2">
-              <StatCard label="FALLOS" value={stats.mistakes} icon={AlertCircle} color="accent-alert" />
-            </div>
+      {/* Accuracy Metric */}
+      <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-[1.8rem] sm:rounded-[2.5rem] p-4 sm:p-8 relative z-10">
+        <div className="flex justify-between items-center mb-3 sm:mb-6 px-1 gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <Target className="w-5 h-5 sm:w-6 sm:h-6 text-slate-500 flex-shrink-0" aria-hidden="true" />
+            <span className="text-xs text-slate-500 uppercase tracking-[0.25em] sm:tracking-[0.4em] font-black lettering">PRECISIÓN</span>
           </div>
-
-          {/* Accuracy Metric */}
-          <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-[1.8rem] sm:rounded-[2.5rem] p-4 sm:p-8 relative z-10">
-            <div className="flex justify-between items-center mb-3 sm:mb-6 px-1 gap-2">
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                <Target className="w-5 h-5 sm:w-6 sm:h-6 text-slate-500 flex-shrink-0" aria-hidden="true" />
-                <span className="text-xs text-slate-500 uppercase tracking-[0.25em] sm:tracking-[0.4em] font-black lettering">PRECISIÓN</span>
-              </div>
-              <span className="text-2xl sm:text-3xl text-slate-700 font-bold lettering italic flex-shrink-0">{accuracy}%</span>
-            </div>
-            <div className="w-full h-3 sm:h-4 bg-slate-100 rounded-full overflow-hidden border-2 border-white p-0.5 shadow-inner">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${accuracy}%` }}
-                transition={{ duration: 2, delay: 0.5, type: 'spring' }}
-                className={`h-full rounded-full ${
-                  accuracy >= 80 ? 'bg-emerald-400' :
-                  accuracy >= 60 ? 'bg-amber-400' : 'bg-rose-400'
-                }`}
-              />
-            </div>
-          </div>
-        </>
-      )}
+          <span className="text-2xl sm:text-3xl text-slate-700 font-bold lettering italic flex-shrink-0">{accuracy}%</span>
+        </div>
+        <div className="w-full h-3 sm:h-4 bg-slate-100 rounded-full overflow-hidden border-2 border-white p-0.5 shadow-inner">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${accuracy}%` }}
+            transition={{ duration: 2, delay: 0.5, type: 'spring' }}
+            className={`h-full rounded-full ${
+              accuracy >= 80 ? 'bg-emerald-400' :
+              accuracy >= 60 ? 'bg-amber-400' : 'bg-rose-400'
+            }`}
+          />
+        </div>
+      </div>
 
       <div className="mt-6 sm:mt-8 flex justify-center relative z-10">
          <button onClick={onClose} className="marker-btn py-4 sm:py-5 px-8 sm:px-16 text-base sm:text-xl">CERRAR DIARIO</button>
