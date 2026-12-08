@@ -83,6 +83,23 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
             transition={{ duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }}
             className="flex items-start gap-2 py-0 px-3 relative pointer-events-none max-w-sm w-full"
           >
+            {/* Backing strip: the round avatar and the bubble left gaps where the
+                card header (subject label, type chip) peeked through. It comes
+                and goes with the bubble, so no empty white band is left behind
+                while one note swaps for the next. */}
+            <AnimatePresence>
+              {dialogueText && (
+                <motion.div
+                  key="backing"
+                  aria-hidden="true"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                  transition={{ duration: 0.25, delay: 0.1 }}
+                  className="absolute inset-x-1 -top-1 -bottom-1 rounded-[1.75rem] bg-white/95 backdrop-blur-sm z-0"
+                />
+              )}
+            </AnimatePresence>
             {/* Avatar Circle - Styled as a kawaii circular sticker */}
             <motion.div
               key={`avatar-${validDoctor ?? 'team'}-${validExpression}`}
