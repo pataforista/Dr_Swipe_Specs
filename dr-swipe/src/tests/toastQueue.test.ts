@@ -59,6 +59,20 @@ describe('ToastQueue', () => {
     q.reset();
     expect(q.start()).toBeNull();
   });
+
+  it('drop() removes pending toasts of a type and reports whether the visible one matches', () => {
+    const q = new ToastQueue();
+    q.enqueue({ text: 'penalty', type: 'alert' });
+    q.enqueue({ text: 'achievement', type: 'milestone' });
+    q.enqueue({ text: 'event', type: 'alert' });
+    expect(q.start()?.type).toBe('alert');
+    expect(q.drop('alert')).toBe(true);
+    q.finish();
+    expect(q.start()?.text).toBe('achievement');
+    expect(q.drop('alert')).toBe(false);
+    q.finish();
+    expect(q.start()).toBeNull();
+  });
 });
 
 describe('toastHoldMs', () => {

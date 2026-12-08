@@ -49,6 +49,16 @@ export class ToastQueue {
     this.current = null;
   }
 
+  /**
+   * Drops every pending toast of one type. Returns true when the toast on
+   * screen is of that type too, so the caller can hide it; the queue still
+   * advances through its own hide timer.
+   */
+  drop(type: ToastType): boolean {
+    this.pending = this.pending.filter(p => p.type !== type);
+    return this.current?.type === type;
+  }
+
   reset(): void {
     this.pending = [];
     this.current = null;

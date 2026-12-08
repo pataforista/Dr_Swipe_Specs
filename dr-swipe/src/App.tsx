@@ -173,6 +173,17 @@ export function App() {
     window.setTimeout(() => pumpToastRef.current(), 0);
   }, []);
 
+  // Alert toasts (a penalty item, a systemic event) only make sense on the
+  // triage screen. Fired on the last swipe, they used to queue up behind the
+  // case-end rewards and show on the loot screen or the main menu.
+  const isTriageState = state.matches('triage');
+  useEffect(() => {
+    if (isTriageState) return;
+    if (toastQueueRef.current.drop('alert')) {
+      setRewardToast(prev => (prev.type === 'alert' ? { ...prev, show: false } : prev));
+    }
+  }, [isTriageState]);
+
   useEffect(() => {
     if (state.matches('reward') || state.matches('victoria_guardia') || state.matches('ghosted') || state.matches('debrief')) clearSessionProgress();
   }, [state, clearSessionProgress]);
@@ -1053,7 +1064,7 @@ export function App() {
           onRestart={() => { clearSessionProgress(); send({ type: 'RESTART' }); }}
         />
       )}</AnimatePresence>
-      {showRetro && <div ref={retroTrapRef} role="dialog" aria-modal="true" className="fixed inset-0 z-[150] bg-paper/90 backdrop-blur-md p-6"><motion.div initial={{ opacity: 0, scale: 0.9, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 40 }} transition={{ duration: 0.25 }} className="w-full h-full"><Suspense fallback={null}><RetrospectiveView history={state.context.feedbackHistory} onClose={() => setShowRetro(false)} /></Suspense></motion.div></div>}
+      {showRetro && <div ref={retroTrapRef} role="dialog" aria-modal="true" className="fixed inset-0 z-[150] bg-paper/90 backdrop-blur-md p-3 sm:p-6"><motion.div initial={{ opacity: 0, scale: 0.9, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 40 }} transition={{ duration: 0.25 }} className="w-full h-full"><Suspense fallback={null}><RetrospectiveView history={state.context.feedbackHistory} onClose={() => setShowRetro(false)} /></Suspense></motion.div></div>}
       <RewardToast toast={rewardToast} />
       <AnimatePresence>{isPaused && state.matches('triage') && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-[130] flex flex-col items-center justify-center bg-paper/80 backdrop-blur-sm">
