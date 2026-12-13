@@ -60,7 +60,7 @@ export function seededRng(seed: string): () => number {
 export type CommentSigner = 'navarro' | 'vazquez' | 'castillo' | 'mendoza' | 'lopez';
 export type MentorExpression = 'neutral' | 'happy' | 'angry' | 'shocked';
 
-const SPRITE_SIGNERS = new Set<CommentSigner>(['navarro', 'vazquez', 'castillo', 'mendoza']);
+const SPRITE_SIGNERS = new Set<CommentSigner>(['navarro', 'vazquez', 'castillo', 'mendoza', 'lopez']);
 
 /** Returns the kawaii mentor sprite URL for a signer + expression, or null if none exists. */
 export function mentorSpriteUrl(signer: CommentSigner | null | undefined, expression: MentorExpression = 'neutral'): string | null {
