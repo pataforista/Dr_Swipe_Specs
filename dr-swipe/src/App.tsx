@@ -13,17 +13,19 @@ import { shuffleBossQuestion } from './utils/formatters';
 import { triggerHaptic } from './utils/hapticFeedback';
 import { calculatePerfectRoundBonus, getDailyStreakMultiplier, computeTimeLimit, computeAdaptiveDifficulty, isLethalCard, COMBO_MILESTONES } from './utils/scoringEngine';
 import { safeStorage } from './utils/safeStorage';
-import { LIFELINE_COST, UNDO_COST } from './store/useCodexStore';
+import { LIFELINE_COST, UNDO_COST, DAILY_GOAL_CORRECT, DAILY_GOAL_REWARD, currentDailyGoal } from './store/useCodexStore';
 import { pickDialog, seededRng, greetingContext, MENTOR_NAMES, mentorSpriteUrl, preloadMentorSprites, splitSignature, readingTimeMs, type CommentSigner } from './utils/dialogEngine';
 import { favorsForCase, REVIVE_FAVOR_COST } from './utils/favorsEngine';
 import { computeSuccessOutcome, rewardPayoutKey } from './utils/rewardsEngine';
 import { useCodexStore, type SessionProgress } from './store/useCodexStore';
 import { useFocusTrap } from './hooks/useFocusTrap';
 import { useSessionCommit } from './hooks/useSessionCommit';
-import { computeSessionMetrics, specialtyFromCaseId } from './utils/sessionEngine';
+import { computeSessionMetrics, specialtyFromCaseId, specialtyBreakdown } from './utils/sessionEngine';
 import { PerformanceReview } from './components/overlays/PerformanceReview';
 import { monitoringEnabled } from './utils/monitoring';
 import { rankFor, rankUp } from './utils/rankEngine';
+import { exportProgress, importProgress } from './utils/progressFile';
+import { SPECIALTY_LABELS } from './utils/codexStats';
 
 // None of these are needed for the first paint (idle screen / first card),
 // so they ship as separate chunks instead of bloating the initial bundle.
@@ -63,9 +65,11 @@ export function App() {
   const { playFeedback, playGacha, playCodeRed, playUndo, playLifeline, playVictory, playDefeat, startTriageAlarm, stopTriageAlarm } = useGameAudio();
   const { rootRef, vignetteRef, playImpact } = useImpactFeedback();
   const [currentCase, setCurrentCase] = useState<ClinicalCase | null>(null);
-  const { addXp, addCoins, registerCaseSolved, unlockPearl, updateSwipeResult, incrementSessions, spendCoins, updateDailyStreak, earnFavors, spendFavors, favors, recordRevive, noteCombo, unlockEarnedAchievements, unlockedPearls, achievements, saveSessionProgress, clearSessionProgress, sessionProgress, stats, dailyStreak, lastPlayedDate, settings = { soundEnabled: true, hapticsEnabled: true }, updateSettings, commitSession, caseProgress } = useCodexStore();
+  const { addXp, addCoins, registerCaseSolved, unlockPearl, updateSwipeResult, incrementSessions, spendCoins, updateDailyStreak, earnFavors, spendFavors, favors, recordRevive, noteCombo, unlockEarnedAchievements, unlockedPearls, achievements, saveSessionProgress, clearSessionProgress, sessionProgress, stats, dailyStreak, lastPlayedDate, settings = { soundEnabled: true, hapticsEnabled: true }, updateSettings, commitSession, caseProgress, activeCardTheme, dailyGoal, claimDailyGoal } = useCodexStore();
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>('all');
   const [showSettings, setShowSettings] = useState(false);
+  const backupInputRef = useRef<HTMLInputElement>(null);
+  const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const timeLimitRef = useRef<number>(60);
   const pendingDeckRef = useRef<Card[]>([]);
   // Guards the reward effect: a case must only be paid out once. "Cobrar y
@@ -539,6 +543,10 @@ export function App() {
     if (ctx.feedbackHistory.length === before) return; // swipe was ignored (no card)
     const last = ctx.feedbackHistory[ctx.feedbackHistory.length - 1];
     updateSwipeResult(last.isCorrect);
+    if (last.isCorrect) {
+      const goalCoins = claimDailyGoal();
+      if (goalCoins > 0) showToast(`¡Meta diaria cumplida! +${goalCoins} cr.`, 'milestone');
+    }
     resolveSwipeEvents(ctx);
     // The card that was just swiped: currentCardIndex has already advanced.
     const swipedCard = ctx.deck[ctx.currentCardIndex - 1];
@@ -605,7 +613,7 @@ export function App() {
     setMentorExpression(isLethalMistake ? 'shocked' : 'angry');
     // The next swipe dismisses the note at once, so a long stay never blocks play.
     mentorTimerRef.current = window.setTimeout(clearMentor, readingTimeMs(last.feedback.length + last.cardText.length, isLethalMistake ? 6000 : 5000));
-  }, [isPaused, actorRef, send, updateSwipeResult, resolveSwipeEvents, playFeedback, playGacha, playImpact]);
+  }, [isPaused, actorRef, send, updateSwipeResult, claimDailyGoal, showToast, resolveSwipeEvents, playFeedback, playGacha, playImpact]);
 
   useEffect(() => () => {
     if (mentorTimerRef.current !== null) clearTimeout(mentorTimerRef.current);
@@ -800,6 +808,24 @@ export function App() {
                   >
                     {rankFor(stats.xp).label}
                   </button>
+                  {(() => {
+                    // Daily goal (E2): a reason to come back besides the streak.
+                    const goal = currentDailyGoal(dailyGoal);
+                    const done = goal.correct >= DAILY_GOAL_CORRECT;
+                    return (
+                      <div
+                        className={`px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs flex items-center gap-2 ${done ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-[#E7E2F0] text-slate-600'}`}
+                        aria-label={`Meta diaria: ${Math.min(goal.correct, DAILY_GOAL_CORRECT)} de ${DAILY_GOAL_CORRECT} aciertos${done ? ', cumplida' : `, premio ${DAILY_GOAL_REWARD} créditos`}`}
+                      >
+                        <span>Meta {done ? 'cumplida' : `${Math.min(goal.correct, DAILY_GOAL_CORRECT)}/${DAILY_GOAL_CORRECT}`}</span>
+                        {!done && (
+                          <span className="w-10 h-1.5 bg-slate-200 rounded-full overflow-hidden" aria-hidden="true">
+                            <span className="block h-full bg-primary rounded-full" style={{ width: `${(goal.correct / DAILY_GOAL_CORRECT) * 100}%` }} />
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {dailyStreak > 0 && (
                     <div className={`px-3 sm:px-4 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs ${
                       playedToday ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-600 animate-pulse'
@@ -944,7 +970,7 @@ export function App() {
               <div className="relative z-0 isolate w-full h-full flex flex-col items-center">
               {/* Locked under overlays too: the event sheet pauses the clock but
                   left the card draggable, so cards could be decided off the clock. */}
-              <SwipeDeck cards={state.context.deck} currentIndex={state.context.currentCardIndex} onSwipe={handleSwipe} isLocked={isLoadingCase || isPaused || hitStop || isOverlayActive} lifelineActive={state.context.lifelineActive} canUseLifeline={stats.coins >= LIFELINE_COST && !state.context.lifelineActive && !state.context.isEnarmMode} onUseLifeline={handleLifeline} revealLethalDirection={state.context.isSandiaMode} undo={{ onUndo: handleUndo, disabled: !canUndo || (state.context.undoCharges === 0 && stats.coins < UNDO_COST) || state.context.isEnarmMode, charges: state.context.isEnarmMode ? 0 : state.context.undoCharges, cost: UNDO_COST }} patientLabel={currentCase?.patient_intro.name} />
+              <SwipeDeck cards={state.context.deck} currentIndex={state.context.currentCardIndex} onSwipe={handleSwipe} isLocked={isLoadingCase || isPaused || hitStop || isOverlayActive} lifelineActive={state.context.lifelineActive} canUseLifeline={stats.coins >= LIFELINE_COST && !state.context.lifelineActive && !state.context.isEnarmMode} onUseLifeline={handleLifeline} revealLethalDirection={state.context.isSandiaMode} undo={{ onUndo: handleUndo, disabled: !canUndo || (state.context.undoCharges === 0 && stats.coins < UNDO_COST) || state.context.isEnarmMode, charges: state.context.isEnarmMode ? 0 : state.context.undoCharges, cost: UNDO_COST }} patientLabel={currentCase?.patient_intro.name} themeId={activeCardTheme} />
               </div>
             </div>
           </div>
@@ -995,6 +1021,7 @@ export function App() {
         return (
           <PerformanceReview
             metrics={computeSessionMetrics(state.context.session, shiftPayout)}
+            specialties={isEnarmModeActive ? specialtyBreakdown(state.context.session) : undefined}
             mode="victory"
             onClose={() => send({ type: 'RESTART' })}
           />
@@ -1069,6 +1096,21 @@ export function App() {
               <p className="text-xs font-bold text-slate-500 uppercase mb-3 sm:mb-4 lettering">
                 GPC: {state.context.debriefData.gpc}
               </p>
+            )}
+            {/* A failed ENARM simulation ends here, not on the shift summary:
+                it still reports the grade per specialty (E5). */}
+            {isEnarmModeActive && state.context.session.caseResults.length > 0 && (
+              <div className="bg-slate-50 rounded-2xl border border-slate-100 p-4 mb-4">
+                <span className="text-xs font-black uppercase tracking-[0.2em] text-slate-500 block mb-2">Simulacro ENARM · por especialidad</span>
+                <ul className="flex flex-col gap-1.5">
+                  {specialtyBreakdown(state.context.session).map(row => (
+                    <li key={row.specialty} className="flex items-center gap-2 text-sm">
+                      <span className="font-bold text-slate-700 flex-1 min-w-0 truncate">{SPECIALTY_LABELS[row.specialty]}</span>
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">{Math.round(row.precision * 100)}% · {row.failed > 0 ? 'perdido' : 'estable'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
             {state.context.feedbackHistory.length > 0 && (
               <button onClick={() => setShowRetro(true)} className="marker-btn w-full py-3 sm:py-4 text-sm sm:text-base !bg-slate-700 mb-3 sm:mb-4">VER REPASO DE CARTAS</button>
@@ -1145,14 +1187,14 @@ export function App() {
               initial={{ opacity: 0, scale: 0.9, y: 40 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 40 }}
-              className="paper-sheet p-8 max-w-sm w-full text-left shadow-2xl relative overflow-hidden bg-white"
+              className="paper-sheet p-8 max-w-sm w-full text-left shadow-2xl relative overflow-x-hidden overflow-y-auto max-h-full bg-white"
             >
               <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 washi-tape -rotate-1 shadow-sm border-x-2 border-white/40 z-20" />
               
               <div className="flex justify-between items-center mb-6 pt-4">
                 <span className="text-xs font-black tracking-[0.3em] text-primary/60 uppercase lettering">AJUSTES</span>
                 <button
-                  onClick={() => setShowSettings(false)}
+                  onClick={() => { setShowSettings(false); setBackupMessage(null); }}
                   className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-50 border-2 border-white shadow-sm text-slate-500 hover:text-rose-400 cursor-pointer"
                   aria-label="Cerrar"
                 >
@@ -1199,6 +1241,45 @@ export function App() {
                 >
                   VER TUTORIAL
                 </button>
+
+                {/* Backup (F1): progress only lives on this device. */}
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                  <span className="text-xs font-black text-slate-700 uppercase tracking-wider block">Respaldo del progreso</span>
+                  <span className="text-xs text-slate-500 block mb-3">Guárdalo en un archivo para pasarlo a otro teléfono o recuperarlo si borras los datos.</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { if (!exportProgress()) setBackupMessage('Aún no hay progreso que guardar.'); }}
+                      className="flex-1 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-600 hover:border-primary cursor-pointer"
+                    >
+                      Guardar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => backupInputRef.current?.click()}
+                      className="flex-1 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-600 hover:border-primary cursor-pointer"
+                    >
+                      Cargar
+                    </button>
+                    <input
+                      ref={backupInputRef}
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      aria-label="Archivo de respaldo"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        if (!window.confirm('Cargar el respaldo reemplaza el progreso de este dispositivo. ¿Continuar?')) return;
+                        const result = importProgress(await file.text());
+                        if (result.ok) window.location.reload();
+                        else setBackupMessage(result.error);
+                      }}
+                    />
+                  </div>
+                  {backupMessage && <p role="alert" className="mt-2 text-xs font-bold text-rose-600">{backupMessage}</p>}
+                </div>
               </div>
 
               <p className="text-xs text-slate-500 leading-snug mb-4">

@@ -6,6 +6,7 @@ import { applySM2, outcomeToQuality } from '../utils/srsEngine';
 import { safeStorage } from '../utils/safeStorage';
 import { evaluateAchievements, buildAchievementSnapshot, isNightHour, EMPTY_COUNTERS, type AchievementCounters, type AchievementDef } from '../utils/achievementsEngine';
 import { addFavorsCapped, nextDailyStreak, DAILY_FAVOR } from '../utils/favorsEngine';
+import { CARD_THEMES, DEFAULT_CARD_THEME } from '../utils/cosmetics';
 
 export interface SessionProgress {
   caseId?: string;
@@ -46,6 +47,11 @@ interface CodexState {
   dailyStreak: number;
   lastPlayedDate: string | null; // ISO date string (YYYY-MM-DD)
   sessionProgress: SessionProgress | null; // Active game session state
+  /** Card covers bought with coins (cosmetic only, E3). */
+  ownedCardThemes?: string[];
+  activeCardTheme?: string;
+  /** Today's goal (E2): correct cards today and whether its reward was paid. */
+  dailyGoal?: DailyGoalState;
 
   // Actions
   addXp: (amount: number) => void;
@@ -71,6 +77,11 @@ interface CodexState {
   saveSessionProgress: (progress: SessionProgress) => void;
   clearSessionProgress: () => void;
   updateSettings: (settings: Partial<CodexState['settings']>) => void;
+  /** Spends the coins and unlocks the cover; false if owned or unaffordable. */
+  buyCardTheme: (id: string) => boolean;
+  setCardTheme: (id: string) => void;
+  /** Pays the daily goal once it is met; returns the coins paid (0 if none). */
+  claimDailyGoal: (today?: string) => number;
 }
 
 /** v0/v1 -> v2: seed caseProgress from caseStats so no history is lost. */
@@ -86,6 +97,17 @@ export function migrateCodexState(persisted: unknown, fromVersion: number): unkn
     caseProgress[caseId] = stat.mistakes > 0 ? { ...seeded, nextReviewDate: now } : seeded;
   }
   return { ...old, caseProgress };
+}
+
+export interface DailyGoalState { date: string; correct: number; claimed: boolean }
+/** Correct cards that make a day's goal: about two shifts. */
+export const DAILY_GOAL_CORRECT = 40;
+/** Coins paid for meeting it (about a perfect case). */
+export const DAILY_GOAL_REWARD = 60;
+const todayIso = () => new Date().toISOString().slice(0, 10);
+/** Today's goal, starting fresh when the stored one is from another day. */
+export function currentDailyGoal(goal: DailyGoalState | undefined, today = todayIso()): DailyGoalState {
+  return goal && goal.date === today ? goal : { date: today, correct: 0, claimed: false };
 }
 
 export const LIFELINE_COST = 25;
@@ -237,6 +259,9 @@ export const useCodexStore = create<CodexState>()(
           .map(p => p.caseId),
 
       updateSwipeResult: (isCorrect) => set((state) => ({
+        dailyGoal: isCorrect
+          ? (() => { const g = currentDailyGoal(state.dailyGoal); return { ...g, correct: g.correct + 1 }; })()
+          : state.dailyGoal,
         stats: {
           ...state.stats,
           correct_swipes: isCorrect ? state.stats.correct_swipes + 1 : state.stats.correct_swipes,
@@ -271,6 +296,35 @@ export const useCodexStore = create<CodexState>()(
       updateSettings: (newSettings) => set((state) => ({
         settings: { ...state.settings, ...newSettings }
       })),
+
+      buyCardTheme: (id) => {
+        const theme = CARD_THEMES.find(t => t.id === id);
+        const state = get();
+        const owned = state.ownedCardThemes ?? [DEFAULT_CARD_THEME];
+        if (!theme || owned.includes(id) || state.stats.coins < theme.price) return false;
+        set({
+          stats: { ...state.stats, coins: state.stats.coins - theme.price },
+          ownedCardThemes: [...owned, id],
+          activeCardTheme: id,
+        });
+        return true;
+      },
+
+      setCardTheme: (id) => set((state) => {
+        const owned = state.ownedCardThemes ?? [DEFAULT_CARD_THEME];
+        return owned.includes(id) ? { activeCardTheme: id } : {};
+      }),
+
+      claimDailyGoal: (today = todayIso()) => {
+        const state = get();
+        const goal = currentDailyGoal(state.dailyGoal, today);
+        if (goal.claimed || goal.correct < DAILY_GOAL_CORRECT) return 0;
+        set({
+          dailyGoal: { ...goal, claimed: true },
+          stats: { ...state.stats, coins: state.stats.coins + DAILY_GOAL_REWARD },
+        });
+        return DAILY_GOAL_REWARD;
+      },
     }),
     {
       name: 'dr-swipe-codex',

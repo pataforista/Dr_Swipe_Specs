@@ -6,6 +6,7 @@ export const SPECIALTY_LABELS: Record<Specialty, string> = {
   ped: 'Pediatría', obs: 'Obstetricia', gyn: 'Ginecología', im: 'Medicina Interna',
   surg: 'Cirugía', psych: 'Psiquiatría', neur: 'Neurología', inf: 'Infectología',
   prev: 'Medicina Preventiva', stats: 'Estadística', engl: 'Inglés médico',
+  orl: 'Otorrinolaringología', oph: 'Oftalmología', derm: 'Dermatología',
 };
 
 export interface SpecialtyStat {

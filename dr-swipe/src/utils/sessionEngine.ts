@@ -19,6 +19,14 @@ const SPECIALTY_BY_TOKEN: Record<string, Specialty> = {
   ENGL: 'engl',
   PSYCH: 'psych',
   PSYC: 'psych',
+  // Internal-medicine subspecialties; they used to fall through to 'im' too.
+  IM: 'im',
+  CARD: 'im',
+  GAST: 'im',
+  // These fell through to 'im' and showed up as Medicina Interna in the Códex.
+  ORL: 'orl',
+  OPH: 'oph',
+  DERM: 'derm',
 };
 
 export function specialtyFromCaseId(caseId: string): Specialty {
@@ -90,4 +98,36 @@ export function computeSessionMetrics(
     casesFailed,
     casesScheduledAhead: results.filter(r => outcomeToQuality(r) < 4).length,
   };
+}
+
+export interface SpecialtyResult {
+  specialty: Specialty;
+  cases: number;
+  failed: number;
+  cards: number;
+  mistakes: number;
+  precision: number;
+  grade: SessionMetrics['grade'];
+}
+
+/**
+ * Per-specialty grade of a shift (E5): the ENARM simulation reports where the
+ * player is weak, not only an overall letter. Worst first.
+ */
+export function specialtyBreakdown(session: SessionState): SpecialtyResult[] {
+  const map = new Map<Specialty, Omit<SpecialtyResult, 'precision' | 'grade'>>();
+  for (const r of session.caseResults) {
+    const row = map.get(r.specialty) ?? { specialty: r.specialty, cases: 0, failed: 0, cards: 0, mistakes: 0 };
+    row.cases += 1;
+    if (r.outcome === 'failed') row.failed += 1;
+    row.cards += r.cardsSeen;
+    row.mistakes += r.mistakes;
+    map.set(r.specialty, row);
+  }
+  return [...map.values()]
+    .map(row => {
+      const precision = row.cards > 0 ? Math.max(0, 1 - row.mistakes / row.cards) : 0;
+      return { ...row, precision, grade: gradeFor(precision, (row.cases - row.failed) / row.cases) };
+    })
+    .sort((a, b) => a.precision - b.precision || b.cases - a.cases);
 }

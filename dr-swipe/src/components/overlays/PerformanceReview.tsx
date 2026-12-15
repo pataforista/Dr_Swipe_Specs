@@ -2,9 +2,13 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Zap, Coins, ChevronRight, Brain } from 'lucide-react';
 import type { SessionMetrics } from '../../types/game';
+import type { SpecialtyResult } from '../../utils/sessionEngine';
+import { SPECIALTY_LABELS } from '../../utils/codexStats';
 
 interface PerformanceReviewProps {
   metrics: SessionMetrics;
+  /** Per-specialty grades, shown for the ENARM simulation (E5). */
+  specialties?: SpecialtyResult[];
   mode: 'victory' | 'failure';
   onClose: () => void;
 }
@@ -24,7 +28,7 @@ const ITEM_VARIANTS = {
   visible: { y: 0, opacity: 1 }
 };
 
-export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, mode, onClose }) => {
+export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, specialties, mode, onClose }) => {
   const isVictory = mode === 'victory';
 
   // Grades color mapping
@@ -116,6 +120,21 @@ export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, m
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider leading-tight mt-1">Pacientes<br/>Estables</span>
               </div>
             </motion.div>
+
+            {specialties && specialties.length > 0 && (
+              <motion.div variants={ITEM_VARIANTS} className="bg-slate-50 rounded-2xl border border-slate-100 p-4">
+                <span className="text-xs font-black uppercase tracking-[0.2em] text-slate-500 block mb-2">Simulacro ENARM · por especialidad</span>
+                <ul className="flex flex-col gap-1.5">
+                  {specialties.map(row => (
+                    <li key={row.specialty} className="flex items-center gap-2 text-sm">
+                      <span className={`w-7 h-7 rounded-full border-2 flex items-center justify-center font-black text-xs flex-shrink-0 ${gradeColors[row.grade]}`}>{row.grade}</span>
+                      <span className="font-bold text-slate-700 flex-1 min-w-0 truncate">{SPECIALTY_LABELS[row.specialty]}</span>
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">{Math.round(row.precision * 100)}%{row.failed > 0 && ' · perdido'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            )}
 
             {/* 6. SRS Hook Placeholder (Delay: ~1000ms) */}
             <motion.div variants={ITEM_VARIANTS} className="bg-indigo-50 border-l-4 border-indigo-500 p-4 rounded-r-xl">

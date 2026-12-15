@@ -1,4 +1,4 @@
-export type Specialty = 'ped' | 'obs' | 'gyn' | 'im' | 'surg' | 'psych' | 'neur' | 'inf' | 'prev' | 'stats' | 'engl';
+export type Specialty = 'ped' | 'obs' | 'gyn' | 'im' | 'surg' | 'psych' | 'neur' | 'inf' | 'prev' | 'stats' | 'engl' | 'orl' | 'oph' | 'derm';
 
 export interface Vitals {
   TA?: string;
