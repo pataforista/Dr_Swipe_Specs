@@ -7,13 +7,15 @@ Bienvenido al repositorio central de **Dr. Swipe**. Este proyecto aloja tanto el
 - **Estética:** *Medical Notebook / Scrapbook*, implementando un sistema altamente cohesivo con doodles, z-index overlays y animaciones hápticas.
 - **Contenido:** **599 Casos Clínicos** integrados, balanceados y probados sin errores.
 
+> 🩺 **Banco clínico único.** `cases/` se genera desde `pataforista/banco-clinico` (compartido con Gacha Hospital, ENARM Motor y Railshooter), clonado junto a este repositorio. Los casos se corrigen allí; aquí: `npm run banco:sync` y `npm run banco:verificar`. Ver [`GUIA_CASOS.md`](GUIA_CASOS.md).
+
 > 🗺️ **¿Vas a trabajar con un modelo o llegas nuevo?** Empieza por [`PROJECT_MAP.md`](PROJECT_MAP.md): dónde está cada cosa, el modelo de datos, los comandos y las trampas conocidas.
 
 ## 📁 Estructura del Proyecto
 
 \`\`\`text
 Dr_Swipe_Specs/
-├── cases/                 # Base de datos central de casos clínicos en JSON
+├── cases/                 # Casos en JSON, generados desde el banco clínico único (npm run banco:sync)
 ├── dr-swipe/              # Código fuente de la aplicación (Frontend)
 │   ├── src/               # Componentes React, hooks, store y estilos (Tailwind)
 │   └── public/cases/      # Casos sincronizados para el build final
