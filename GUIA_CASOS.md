@@ -2,6 +2,8 @@
 
 Este documento detalla cómo está estructurada la base de datos de casos clínicos (`cases/`) y cómo mantener el contenido médico limpio, funcional y balanceado.
 
+> **`cases/` se genera desde el banco clínico único** (`pataforista/banco-clinico`, compartido con Gacha Hospital, ENARM Motor y Railshooter). Un caso se corrige allí y llega aquí con `npm run banco:sync`; `npm run banco:verificar` falla si `cases/` se desvió. Los scripts de `tools/` que escriben en `cases/` dejan de ser la vía para cambiar contenido: su resultado se perdería en la siguiente sincronización.
+
 ## 1. Estructura de un Caso Clínico
 
 Cada caso es un archivo `.json` que debe cumplir con el esquema **Zod** (`caseSchema.ts`). Un caso se compone de cuatro partes clave:
