@@ -49,7 +49,8 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,webp}'],
+        // Fonts: precache only the latin subsets; the others load on demand.
+        globPatterns: ['**/*.{js,css,html,png,svg,webp}', '**/*-latin-*.woff2'],
         runtimeCaching: [
           {
             // The index must revalidate so newly published cases appear.
@@ -70,24 +71,6 @@ export default defineConfig({
               // 4000 entries: headroom for the 3,000+ case target (Phase 4)
               expiration: { maxEntries: 4000, maxAgeSeconds: 60 * 60 * 24 * 30 },
               cacheableResponse: { statuses: [200] }
-            }
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-cache',
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] }
-            }
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-webfonts',
-              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] }
             }
           }
         ]

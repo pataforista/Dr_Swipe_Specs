@@ -9,7 +9,7 @@
 
   display: inline-block;
   flex-shrink: 0;
-  font-family: 'Fraunces', "Comic Sans MS", cursive;
+  font-family: 'Fraunces Variable', 'Fraunces', "Comic Sans MS", cursive;
 }
 
 .wrapper * {

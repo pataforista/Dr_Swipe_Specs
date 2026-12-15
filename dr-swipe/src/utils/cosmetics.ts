@@ -25,7 +25,7 @@ export interface CardTheme {
 export const DEFAULT_CARD_THEME = 'lavanda';
 
 export const CARD_THEMES: readonly CardTheme[] = [
-  { id: 'lavanda', name: 'Lavanda (clásica)', price: 0, frame: 'border-[#CBC0D3] shadow-[rgba(142,154,175,0.15)]', strip: 'bg-[#FEFAFF]', ink: 'text-[#5C6784]', swatch: 'bg-[#CBC0D3]' },
+  { id: 'lavanda', name: 'Lavanda (clásica)', price: 0, frame: 'border-thistle shadow-[rgba(142,154,175,0.15)]', strip: 'bg-paper', ink: 'text-primary', swatch: 'bg-thistle' },
   { id: 'menta', name: 'Menta de quirófano', price: 300, frame: 'border-[#A7D7C5] shadow-[rgba(110,180,150,0.18)]', strip: 'bg-[#F2FBF7]', ink: 'text-[#2F6B55]', swatch: 'bg-[#A7D7C5]' },
   { id: 'durazno', name: 'Durazno de pediatría', price: 600, frame: 'border-[#F3C6A5] shadow-[rgba(230,160,120,0.18)]', strip: 'bg-[#FFF7F1]', ink: 'text-[#8A4B24]', swatch: 'bg-[#F3C6A5]' },
   { id: 'cielo', name: 'Cielo de urgencias', price: 1200, frame: 'border-[#A9C8EC] shadow-[rgba(100,150,210,0.18)]', strip: 'bg-[#F3F8FE]', ink: 'text-[#2D5A8C]', swatch: 'bg-[#A9C8EC]' },

@@ -711,11 +711,11 @@ export function App() {
             </div>
             <div>
             {introLine && (
-              <div className="flex items-center gap-2.5 text-left bg-[#FEFAFF] border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8 short:mb-4 short:sm:mb-4 land:mb-3 land:sm:mb-3">
+              <div className="flex items-center gap-2.5 text-left bg-paper border border-lilac rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8 short:mb-4 short:sm:mb-4 land:mb-3 land:sm:mb-3">
                 <img
                   src={mentorSpriteUrl(introLine.quien, 'neutral') ?? undefined}
                   alt=""
-                  className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0 shadow-sm"
+                  className="w-11 h-11 rounded-full bg-white border-2 border-thistle object-cover flex-shrink-0 shadow-sm"
                 />
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
                   <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[introLine.quien]}: </span>
@@ -776,7 +776,7 @@ export function App() {
               <img
                 src={`${import.meta.env.BASE_URL}sprites/emblem.webp`}
                 alt="Dr. Swipe"
-                className="w-24 h-24 sm:w-28 sm:h-28 short:w-16 short:h-16 short:sm:w-16 short:sm:h-16 tiny:w-12 tiny:h-12 short:mb-0 land:mb-1 rounded-3xl short:rounded-2xl border-4 border-white shadow-md mb-2 object-cover bg-[#FEFAFF]"
+                className="w-24 h-24 sm:w-28 sm:h-28 short:w-16 short:h-16 short:sm:w-16 short:sm:h-16 tiny:w-12 tiny:h-12 short:mb-0 land:mb-1 rounded-3xl short:rounded-2xl border-4 border-white shadow-md mb-2 object-cover bg-paper"
               />
               <div className="flex flex-col items-center short:items-start land:items-center">
               <span className="text-xs font-black tracking-widest text-primary uppercase mb-1 short:mb-0 block lettering">NOTAS DE ESTUDIO</span>
@@ -784,13 +784,13 @@ export function App() {
               <div className="h-2 w-32 sm:w-48 washi-tape mx-auto mt-3 sm:mt-4 short:mt-1.5 short:sm:mt-1.5 short:w-28 short:mx-0 land:mx-auto rotate-1" />
               </div>
             </div>
-            <div className="max-w-xs flex items-center gap-2.5 text-left bg-white/80 border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5 short:py-1.5 mb-4 sm:mb-5 short:mb-3 short:sm:mb-3 tiny:mb-2 land:mb-0 shadow-sm">
+            <div className="max-w-xs flex items-center gap-2.5 text-left bg-white/80 border border-lilac rounded-2xl px-3.5 py-2.5 short:py-1.5 mb-4 sm:mb-5 short:mb-3 short:sm:mb-3 tiny:mb-2 land:mb-0 shadow-sm">
               <img
                 src={mentorSpriteUrl(menuGreeting.quien, 'neutral') ?? undefined}
                 alt=""
-                className="w-11 h-11 tiny:w-9 tiny:h-9 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0"
+                className="w-11 h-11 tiny:w-9 tiny:h-9 rounded-full bg-white border-2 border-thistle object-cover flex-shrink-0"
               />
-              <p className="text-xs sm:text-sm short:sm:text-xs tiny:text-[11px] text-slate-600 leading-relaxed short:leading-snug italic">
+              <p className="text-xs sm:text-sm short:sm:text-xs tiny:text-label text-slate-600 leading-relaxed short:leading-snug italic">
                 <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[menuGreeting.quien]}: </span>
                 {menuGreeting.texto}
               </p>
@@ -803,7 +803,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setShowStats(true)}
-                    className="px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs bg-white border border-[#E7E2F0] text-slate-600 hover:border-primary/40 cursor-pointer"
+                    className="px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs bg-white border border-lilac text-slate-600 hover:border-primary/40 cursor-pointer"
                     aria-label={`Rango actual: ${rankFor(stats.xp).label}. Abrir el diario`}
                   >
                     {rankFor(stats.xp).label}
@@ -814,7 +814,7 @@ export function App() {
                     const done = goal.correct >= DAILY_GOAL_CORRECT;
                     return (
                       <div
-                        className={`px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs flex items-center gap-2 ${done ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-[#E7E2F0] text-slate-600'}`}
+                        className={`px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs flex items-center gap-2 ${done ? 'bg-success-100 text-success-700' : 'bg-white border border-lilac text-slate-600'}`}
                         aria-label={`Meta diaria: ${Math.min(goal.correct, DAILY_GOAL_CORRECT)} de ${DAILY_GOAL_CORRECT} aciertos${done ? ', cumplida' : `, premio ${DAILY_GOAL_REWARD} créditos`}`}
                       >
                         <span>Meta {done ? 'cumplida' : `${Math.min(goal.correct, DAILY_GOAL_CORRECT)}/${DAILY_GOAL_CORRECT}`}</span>
@@ -828,7 +828,7 @@ export function App() {
                   })()}
                   {dailyStreak > 0 && (
                     <div className={`px-3 sm:px-4 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs ${
-                      playedToday ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-600 animate-pulse'
+                      playedToday ? 'bg-gold-100 text-gold-700' : 'bg-danger-100 text-danger-600 animate-pulse'
                     }`}>
                       Racha: {dailyStreak} {dailyStreak === 1 ? 'día' : 'días'}{!playedToday && ' — ¡juega hoy para no perderla!'}
                     </div>
@@ -855,7 +855,7 @@ export function App() {
                   <button
                     key={spec.id}
                     onClick={() => setSelectedSpecialty(spec.id)}
-                    className={`px-3.5 py-1.5 short:px-3 short:py-1 tiny:py-0.5 tiny:text-[11px] rounded-full text-xs font-black tracking-wider uppercase transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
+                    className={`px-3.5 py-1.5 short:px-3 short:py-1 tiny:py-0.5 tiny:text-label rounded-full text-xs font-black tracking-wider uppercase transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
                       selectedSpecialty === spec.id
                         ? 'bg-primary border-primary text-white shadow-sm'
                         : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
@@ -865,7 +865,7 @@ export function App() {
                   </button>
                 ))}
               </div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1.5 short:mb-1 tiny:sr-only">Otras áreas agrupadas</span>
+              <span className="text-micro font-bold text-slate-400 uppercase tracking-widest block mb-1.5 short:mb-1 tiny:sr-only">Otras áreas agrupadas</span>
               <div className="flex flex-wrap justify-center gap-1.5">
                 {[
                   { id: 'inf_neur', label: 'Infecto · Neuro' },
@@ -875,7 +875,7 @@ export function App() {
                   <button
                     key={spec.id}
                     onClick={() => setSelectedSpecialty(spec.id)}
-                    className={`px-3 py-1 short:py-0.5 tiny:px-2 tiny:text-[10px] rounded-full text-[11px] font-bold tracking-wide transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
+                    className={`px-3 py-1 short:py-0.5 tiny:px-2 tiny:text-micro rounded-full text-label font-bold tracking-wide transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
                       selectedSpecialty === spec.id
                         ? 'bg-primary border-primary text-white shadow-sm'
                         : 'bg-white/80 border-slate-200 text-slate-600 hover:border-slate-300'
@@ -894,20 +894,20 @@ export function App() {
                 </button>
               </div>
 
-              <button onClick={() => startNewCase(true, selectedSpecialty, false)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-emerald-700 !border-emerald-600 shadow-emerald-200">
+              <button onClick={() => startNewCase(true, selectedSpecialty, false)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-success-700 !border-success-600 shadow-success-200">
                  {isLoadingCase ? 'PREPARANDO...' : 'MODO ESTUDIO'}
-                 <div className="absolute -top-3 right-0 sm:-right-4 bg-amber-400 text-slate-900 font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">SIN DAÑO</div>
+                 <div className="absolute -top-3 right-0 sm:-right-4 bg-gold-400 text-slate-900 font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">SIN DAÑO</div>
               </button>
 
               {/* Modo Simulacro ENARM */}
-              <button onClick={() => startNewCase(false, selectedSpecialty, true)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-indigo-700 !border-indigo-600 shadow-indigo-200 transition-all">
+              <button onClick={() => startNewCase(false, selectedSpecialty, true)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-study-700 !border-study-600 shadow-study-200 transition-all">
                  {isLoadingCase ? 'PREPARANDO...' : 'SIMULACRO ENARM'}
-                 <div className="absolute -top-3 right-0 sm:-right-4 bg-indigo-500 text-white font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">EXAMEN</div>
+                 <div className="absolute -top-3 right-0 sm:-right-4 bg-study-500 text-white font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">EXAMEN</div>
               </button>
 
               {/* Repasar Errores Button */}
               {Object.values(caseProgress).some(p => p.nextReviewDate <= Date.now()) && (
-                <button onClick={() => startMistakesRepass()} disabled={isLoadingCase} className="marker-btn py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-rose-600 !border-rose-500 shadow-rose-200">
+                <button onClick={() => startMistakesRepass()} disabled={isLoadingCase} className="marker-btn py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-danger-600 !border-danger-500 shadow-danger-200">
                    REPASO PENDIENTE
                 </button>
               )}
@@ -926,7 +926,7 @@ export function App() {
                 <button onClick={() => setShowSettings(true)} className="text-sm font-bold text-slate-500 hover:text-primary transition-colors uppercase lettering tracking-widest cursor-pointer px-3 py-2 short:py-1.5 tiny:py-1 land:py-1 rounded-lg hover:bg-slate-100">Ajustes</button>
               </div>
             </div>
-            <p className="max-w-xs text-center text-xs short:text-[10px] text-slate-500 leading-snug mt-4 short:mt-2 tiny:mt-1 land:mt-1 px-4">
+            <p className="max-w-xs text-center text-xs short:text-micro text-slate-500 leading-snug mt-4 short:mt-2 tiny:mt-1 land:mt-1 px-4">
               {DISCLAIMER}
             </p>
             </div>
@@ -959,7 +959,7 @@ export function App() {
                     animate={{ opacity: [0, 1, 1, 0], y: -36, scale: 1 }}
                     transition={{ duration: 0.8, ease: 'easeOut', times: [0, 0.15, 0.6, 1] }}
                     onAnimationComplete={() => setPointsPop(p => (p?.id === pointsPop.id ? null : p))}
-                    className="absolute top-1/3 left-1/2 -translate-x-1/2 z-avatar pointer-events-none text-2xl font-black lettering text-primary tabular-nums bg-white/95 px-3 py-0.5 rounded-full shadow-md border border-[#CBC0D3]"
+                    className="absolute top-1/3 left-1/2 -translate-x-1/2 z-avatar pointer-events-none text-2xl font-black lettering text-primary tabular-nums bg-white/95 px-3 py-0.5 rounded-full shadow-md border border-thistle"
                   >
                     {pointsPop.value > 0 ? `+${pointsPop.value}` : pointsPop.value}
                   </motion.span>
@@ -1029,20 +1029,20 @@ export function App() {
       case state.matches('ghosted'):
         return scrollPanel(
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="paper-sheet p-6 sm:p-10 max-w-md w-full text-center shadow-xl relative mx-4">
-            <div className="absolute top-0 left-0 w-full h-2 bg-rose-400" />
-            <div className="w-16 sm:w-20 h-16 sm:h-20 mx-auto mb-4 sm:mb-6 mt-3 sm:mt-4 rounded-3xl bg-rose-100 flex items-center justify-center text-rose-600 shadow-inner">
+            <div className="absolute top-0 left-0 w-full h-2 bg-danger-400" />
+            <div className="w-16 sm:w-20 h-16 sm:h-20 mx-auto mb-4 sm:mb-6 mt-3 sm:mt-4 rounded-3xl bg-danger-100 flex items-center justify-center text-danger-600 shadow-inner">
               <AlertCircle className="w-10 sm:w-12 h-10 sm:h-12" aria-hidden="true" />
             </div>
-            <span className="lettering text-rose-500 font-bold block mb-2 text-xs uppercase">Paciente Inestable</span>
+            <span className="lettering text-danger-500 font-bold block mb-2 text-xs uppercase">Paciente Inestable</span>
             <h2 className="text-4xl sm:text-5xl font-black text-slate-800 mb-3 sm:mb-4 lettering">Error Crítico</h2>
-            <div className="bg-rose-50 p-4 sm:p-6 rounded-2xl mb-4 border-2 border-dashed border-rose-100 italic lettering text-base sm:text-lg">
+            <div className="bg-danger-50 p-4 sm:p-6 rounded-2xl mb-4 border-2 border-dashed border-danger-100 italic lettering text-base sm:text-lg">
               "{state.context.fatalError || 'El paciente sufrió una complicación letal.'}"
             </div>
-            <div className="flex items-center gap-2.5 text-left bg-[#FEFAFF] border border-[#EFD3D7] rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8">
+            <div className="flex items-center gap-2.5 text-left bg-paper border border-blush rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8">
               <img
                 src={mentorSpriteUrl(ghostedLine.quien, 'shocked') ?? undefined}
                 alt=""
-                className="w-11 h-11 rounded-full bg-white border-2 border-[#EFD3D7] object-cover flex-shrink-0 shadow-sm"
+                className="w-11 h-11 rounded-full bg-white border-2 border-blush object-cover flex-shrink-0 shadow-sm"
               />
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
                 <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[ghostedLine.quien]}: </span>
@@ -1061,7 +1061,7 @@ export function App() {
                       showToast(`${MENTOR_NAMES.navarro}: "${pickDialog('adjunto_revive').texto}"`, 'milestone');
                     }
                   }}
-                  className="marker-btn w-full py-4 sm:py-5 text-base sm:text-xl !bg-emerald-600 hover:!bg-emerald-800 !border-emerald-600 shadow-emerald-200"
+                  className="marker-btn w-full py-4 sm:py-5 text-base sm:text-xl !bg-success-600 hover:!bg-success-800 !border-success-600 shadow-success-200"
                 >
                   LLAMAR AL ADJUNTO ({REVIVE_FAVOR_COST} Favores de {favors})
                 </button>
@@ -1072,7 +1072,7 @@ export function App() {
                 </div>
               )}
               <button onClick={() => send({ type: 'VIEW_DEBRIEF' })} className="marker-btn w-full py-4 sm:py-5 text-base sm:text-xl !bg-slate-700">VER NOTAS</button>
-              <button onClick={() => send({ type: 'RESTART' })} className="text-xs font-bold text-slate-500 hover:text-rose-500 uppercase tracking-widest py-2 transition-all lettering">— Nueva Guardia —</button>
+              <button onClick={() => send({ type: 'RESTART' })} className="text-xs font-bold text-slate-500 hover:text-danger-500 uppercase tracking-widest py-2 transition-all lettering">— Nueva Guardia —</button>
             </div>
           </motion.div>
         );
@@ -1080,7 +1080,7 @@ export function App() {
         return scrollPanel(
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="paper-sheet p-6 sm:p-10 max-w-md w-full text-left shadow-xl relative mx-4">
             <div className="mb-4 sm:mb-6">
-              <span className="bg-rose-500 text-white px-3 sm:px-4 py-1 rounded-lg lettering text-sm sm:text-base shadow-sm rotate-[-2deg] inline-block">
+              <span className="bg-danger-500 text-white px-3 sm:px-4 py-1 rounded-lg lettering text-sm sm:text-base shadow-sm rotate-[-2deg] inline-block">
                 PERLA ENARM DE REPASO
               </span>
             </div>
@@ -1089,7 +1089,7 @@ export function App() {
                 {state.context.debriefData.title}
               </h3>
             )}
-            <div className="bg-rose-50 p-4 sm:p-6 rounded-2xl mb-4 sm:mb-6 border-2 border-dashed border-rose-100 lettering text-xs leading-relaxed text-slate-700">
+            <div className="bg-danger-50 p-4 sm:p-6 rounded-2xl mb-4 sm:mb-6 border-2 border-dashed border-danger-100 lettering text-xs leading-relaxed text-slate-700">
               {state.context.debriefData?.text || "Revisa las cartas de tu consulta para repasar los conceptos clave."}
             </div>
             {state.context.debriefData?.gpc && (
@@ -1195,7 +1195,7 @@ export function App() {
                 <span className="text-xs font-black tracking-[0.3em] text-primary/60 uppercase lettering">AJUSTES</span>
                 <button
                   onClick={() => { setShowSettings(false); setBackupMessage(null); }}
-                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-50 border-2 border-white shadow-sm text-slate-500 hover:text-rose-400 cursor-pointer"
+                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-50 border-2 border-white shadow-sm text-slate-500 hover:text-danger-400 cursor-pointer"
                   aria-label="Cerrar"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
@@ -1250,14 +1250,14 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => { if (!exportProgress()) setBackupMessage('Aún no hay progreso que guardar.'); }}
-                      className="flex-1 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-600 hover:border-primary cursor-pointer"
+                      className="flex-1 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-label font-black uppercase tracking-wider text-slate-600 hover:border-primary cursor-pointer"
                     >
                       Guardar
                     </button>
                     <button
                       type="button"
                       onClick={() => backupInputRef.current?.click()}
-                      className="flex-1 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-600 hover:border-primary cursor-pointer"
+                      className="flex-1 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-label font-black uppercase tracking-wider text-slate-600 hover:border-primary cursor-pointer"
                     >
                       Cargar
                     </button>
@@ -1278,12 +1278,12 @@ export function App() {
                       }}
                     />
                   </div>
-                  {backupMessage && <p role="alert" className="mt-2 text-xs font-bold text-rose-600">{backupMessage}</p>}
+                  {backupMessage && <p role="alert" className="mt-2 text-xs font-bold text-danger-600">{backupMessage}</p>}
                 </div>
               </div>
 
               <p className="text-xs text-slate-500 leading-snug mb-4">
-                {DISCLAIMER} Tu progreso se guarda únicamente en este dispositivo. Tipografías cargadas desde Google Fonts.{monitoringEnabled && ' Si la app falla, envía un reporte técnico sin datos personales para corregirlo.'} Versión {__APP_VERSION__}.
+                {DISCLAIMER} Tu progreso se guarda únicamente en este dispositivo. Las tipografías vienen incluidas en la app; no se piden a servidores externos.{monitoringEnabled && ' Si la app falla, envía un reporte técnico sin datos personales para corregirlo.'} Versión {__APP_VERSION__}.
               </p>
 
               <button

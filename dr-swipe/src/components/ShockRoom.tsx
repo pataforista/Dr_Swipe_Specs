@@ -143,7 +143,7 @@ export const ShockRoom: React.FC<ShockRoomProps> = ({
         initial={{ scale: 0.9, y: 20, rotate: -2 }}
         animate={beat?.kind === 'wrong' ? { x: [-10, 10, -10, 10, 0] } : { scale: 1, y: 0, rotate: 0 }}
         transition={beat?.kind === 'wrong' ? { duration: 0.4 } : { duration: 0.3 }}
-        className="paper-sheet p-4 sm:p-8 md:p-12 max-w-2xl w-full shadow-2xl relative bg-white border-2 border-rose-100 flex flex-col"
+        className="paper-sheet p-4 sm:p-8 md:p-12 max-w-2xl w-full shadow-2xl relative bg-white border-2 border-danger-100 flex flex-col"
       >
         {/* Washi Tape Accent: narrow enough on a phone to clear the "Fase
             Crítica" label on its left and the timer on its right (B3). */}
@@ -158,7 +158,7 @@ export const ShockRoom: React.FC<ShockRoomProps> = ({
               animate={{ scale: 1, opacity: 1, rotate: -6 }}
               exit={{ opacity: 0 }}
               transition={{ type: 'spring', stiffness: 420, damping: 20 }}
-              className="absolute top-16 right-4 sm:right-8 z-30 pointer-events-none bg-white/95 text-emerald-600 border-4 border-emerald-500 rounded-xl px-3 py-1 lettering font-bold text-lg sm:text-2xl shadow-md"
+              className="absolute top-16 right-4 sm:right-8 z-30 pointer-events-none bg-white/95 text-success-600 border-4 border-success-500 rounded-xl px-3 py-1 lettering font-bold text-lg sm:text-2xl shadow-md"
             >
               {beat.kind === 'stabilized' ? '¡ESTABILIZADO!' : 'CORRECTO'}
             </motion.div>
@@ -167,10 +167,10 @@ export const ShockRoom: React.FC<ShockRoomProps> = ({
 
         <div className="flex justify-between items-center mb-3 sm:mb-8 relative z-10">
           <div className="flex flex-col gap-1">
-            <span className="text-rose-500 font-black text-xs tracking-[0.3em] uppercase lettering">Fase Crítica</span>
-            <div className="h-1.5 w-16 bg-rose-200 rounded-full" />
+            <span className="text-danger-500 font-black text-xs tracking-[0.3em] uppercase lettering">Fase Crítica</span>
+            <div className="h-1.5 w-16 bg-danger-200 rounded-full" />
           </div>
-          <div className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-6 sm:py-2 rounded-2xl border-2 font-bold lettering text-lg sm:text-2xl tabular-nums transition-colors ${timeLeft <= 5 && !locked ? 'bg-rose-500 text-white border-white animate-pulse' : 'bg-slate-50 text-slate-700 border-white'}`}>
+          <div className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-6 sm:py-2 rounded-2xl border-2 font-bold lettering text-lg sm:text-2xl tabular-nums transition-colors ${timeLeft <= 5 && !locked ? 'bg-danger-500 text-white border-white animate-pulse' : 'bg-slate-50 text-slate-700 border-white'}`}>
             <Timer className="w-5 h-5" aria-hidden="true" /> {Math.max(0, timeLeft)}s
           </div>
         </div>
@@ -186,7 +186,7 @@ export const ShockRoom: React.FC<ShockRoomProps> = ({
                 <motion.div
                    initial={{ width: 0 }}
                    animate={{ width: `${((currentStep + (beat?.kind === 'correct' || beat?.kind === 'stabilized' ? 1 : 0)) / totalSteps) * 100}%` }}
-                   className="h-full bg-emerald-400 rounded-full"
+                   className="h-full bg-success-400 rounded-full"
                 />
             </div>
         </div>
@@ -195,7 +195,7 @@ export const ShockRoom: React.FC<ShockRoomProps> = ({
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
-            className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold mb-4 flex items-center gap-2"
+            className="bg-success-50 border border-success-200 text-success-800 px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold mb-4 flex items-center gap-2"
           >
             <Check className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             <span>La respuesta era: <strong>{question.options[question.correct_index]}</strong></span>
@@ -204,7 +204,7 @@ export const ShockRoom: React.FC<ShockRoomProps> = ({
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
-            className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold mb-4 flex items-center gap-2"
+            className="bg-danger-50 border border-danger-200 text-danger-700 px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold mb-4 flex items-center gap-2"
           >
             <TriangleAlert className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             <span>Opción incorrecta. Revisa el diario y los vitales. ¡Queda {MAX_WRONG_ATTEMPTS - wrongAttempts} intento crítico!</span>
@@ -232,15 +232,15 @@ export const ShockRoom: React.FC<ShockRoomProps> = ({
                     onClick={() => handleAnswer(idx)}
                     disabled={locked || wrongPicks.includes(idx)}
                     className={`paper-sheet p-2.5 sm:p-5 text-left transition-all group flex items-center gap-2 sm:gap-4 border-2 flex-shrink-0 ${
-                      st === 'right' ? 'border-emerald-400 bg-emerald-50'
-                        : st === 'wrong' ? 'border-rose-300 bg-rose-50'
-                        : 'border-slate-50 hover:border-emerald-300 hover:bg-emerald-50/30'
+                      st === 'right' ? 'border-success-400 bg-success-50'
+                        : st === 'wrong' ? 'border-danger-300 bg-danger-50'
+                        : 'border-slate-50 hover:border-success-300 hover:bg-success-50/30'
                     }`}
                   >
                     <span className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center font-bold text-xs sm:text-sm transition-colors flex-shrink-0 ${
-                      st === 'right' ? 'border-emerald-500 bg-emerald-500 text-white'
-                        : st === 'wrong' ? 'border-rose-400 bg-rose-400 text-white'
-                        : 'border-slate-200 text-slate-500 group-hover:border-emerald-300 group-hover:text-emerald-500'
+                      st === 'right' ? 'border-success-500 bg-success-500 text-white'
+                        : st === 'wrong' ? 'border-danger-400 bg-danger-400 text-white'
+                        : 'border-slate-200 text-slate-500 group-hover:border-success-300 group-hover:text-success-500'
                     }`}>
                       {st === 'right' ? <Check className="w-4 h-4" strokeWidth={3} aria-hidden="true" />
                         : st === 'wrong' ? <X className="w-4 h-4" strokeWidth={3} aria-hidden="true" />

@@ -53,5 +53,5 @@ npx tsx export_qa.ts       # Genera REVISION_PREGUNTAS_RESPUESTAS.csv
 
 - **Progreso y Estadísticas:** Todo el progreso (monedas, experiencia, racha, SRS, perlas desbloqueadas) se almacena 100% de manera local en el dispositivo del usuario (localStorage).
 - **Sin cuentas ni rastreadores:** No se recolectan nombres, correos ni datos personales.
-- **Tipografías:** Se solicitan a Google Fonts (Outfit y Fraunces).
+- **Tipografías:** Outfit y Fraunces van incluidas en la app (paquetes `@fontsource-variable`); no se hace ninguna petición a Google Fonts.
 - **Reporte de errores:** Se incluye integración opt-in con Sentry para fallos técnicos, activo únicamente si se define SENTRY_DSN en tiempo de compilación, sin registro de IPs ni datos de usuario.

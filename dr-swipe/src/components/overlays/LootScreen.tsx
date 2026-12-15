@@ -46,18 +46,18 @@ export const LootScreen: React.FC<LootScreenProps> = ({
           initial={{ rotate: -10, scale: 0 }}
           animate={{ rotate: 5, scale: 1 }}
           transition={{ type: 'spring', delay: 0.2 }}
-          className="w-20 sm:w-24 h-20 sm:h-24 short:w-14 short:h-14 short:sm:w-14 short:sm:h-14 short:rounded-2xl bg-amber-100 rounded-[2rem] flex items-center justify-center mx-auto mb-4 short:mb-2 border-4 border-white shadow-lg"
+          className="w-20 sm:w-24 h-20 sm:h-24 short:w-14 short:h-14 short:sm:w-14 short:sm:h-14 short:rounded-2xl bg-gold-100 rounded-[2rem] flex items-center justify-center mx-auto mb-4 short:mb-2 border-4 border-white shadow-lg"
         >
-          <Trophy className="w-10 sm:w-12 h-10 sm:h-12 short:w-7 short:h-7 short:sm:w-7 short:sm:h-7 text-amber-600" aria-hidden="true" />
+          <Trophy className="w-10 sm:w-12 h-10 sm:h-12 short:w-7 short:h-7 short:sm:w-7 short:sm:h-7 text-gold-600" aria-hidden="true" />
         </motion.div>
         <h2 className="text-4xl sm:text-5xl short:text-3xl short:sm:text-4xl font-black text-slate-800 lettering uppercase tracking-tight">Botín de Guardia</h2>
-        <div className="h-1 w-24 bg-amber-200 mx-auto mt-2 rounded-full" />
+        <div className="h-1 w-24 bg-gold-200 mx-auto mt-2 rounded-full" />
         {mentorLine && (
-          <div className="mt-4 short:mt-3 flex items-center justify-center gap-2.5 text-left bg-[#FEFAFF] border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5">
+          <div className="mt-4 short:mt-3 flex items-center justify-center gap-2.5 text-left bg-paper border border-lilac rounded-2xl px-3.5 py-2.5">
             <img
               src={mentorSpriteUrl(mentorLine.quien, isPerfect ? 'happy' : 'neutral') ?? undefined}
               alt=""
-              className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0 shadow-sm"
+              className="w-11 h-11 rounded-full bg-white border-2 border-thistle object-cover flex-shrink-0 shadow-sm"
             />
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic normal-case">
               <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[mentorLine.quien]}: </span>
@@ -72,7 +72,7 @@ export const LootScreen: React.FC<LootScreenProps> = ({
         {/* Experience Item */}
         <div className="flex justify-between items-center group">
           <div className="flex items-center gap-3">
-            <span className="bg-white w-10 sm:w-12 h-10 sm:h-12 flex items-center justify-center rounded-xl shadow-sm border border-slate-100 text-amber-500"><Zap className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" /></span>
+            <span className="bg-white w-10 sm:w-12 h-10 sm:h-12 flex items-center justify-center rounded-xl shadow-sm border border-slate-100 text-gold-500"><Zap className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" /></span>
             <div className="text-left">
               <span className="text-xs font-black uppercase text-slate-500 block tracking-widest leading-none">Experiencia</span>
               <span className="text-sm sm:text-base font-bold text-slate-600">Puntaje: {score}{xpTotal !== score ? ' × racha diaria' : ''}</span>
@@ -86,7 +86,7 @@ export const LootScreen: React.FC<LootScreenProps> = ({
         {/* Coins Item */}
         <div className="flex justify-between items-center group">
           <div className="flex items-center gap-3">
-             <span className="bg-white w-10 sm:w-12 h-10 sm:h-12 flex items-center justify-center rounded-xl shadow-sm border border-slate-100 text-amber-500"><Coins className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" /></span>
+             <span className="bg-white w-10 sm:w-12 h-10 sm:h-12 flex items-center justify-center rounded-xl shadow-sm border border-slate-100 text-gold-500"><Coins className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" /></span>
              <div className="text-left">
                <span className="text-xs font-black uppercase text-slate-500 block tracking-widest leading-none">Monedas</span>
                <span className="text-sm sm:text-base font-bold text-slate-600">Créditos de hospital</span>
@@ -96,15 +96,15 @@ export const LootScreen: React.FC<LootScreenProps> = ({
         </div>
 
         {isPerfect && (
-          <div className="mt-2 bg-emerald-100 text-emerald-700 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest border border-emerald-200 animate-pulse">
+          <div className="mt-2 bg-success-100 text-success-700 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest border border-success-200 animate-pulse">
             Incluye bono de Guardia Perfecta: +{perfectBonus} créditos
           </div>
         )}
         {/* Shown here as well as in a toast: the toast is dropped as soon as the
             next patient's file opens. */}
         {favorsGained > 0 && (
-          <div className="bg-white text-slate-600 px-4 py-2 rounded-2xl text-xs font-bold border border-[#E7E2F0] flex items-center justify-center gap-2">
-            <Handshake className="w-4 h-4 text-emerald-600 flex-shrink-0" aria-hidden="true" />
+          <div className="bg-white text-slate-600 px-4 py-2 rounded-2xl text-xs font-bold border border-lilac flex items-center justify-center gap-2">
+            <Handshake className="w-4 h-4 text-success-600 flex-shrink-0" aria-hidden="true" />
             +{favorsGained} {favorsGained === 1 ? 'Favor' : 'Favores'} del Adjunto: pagan el rescate si pierdes a un paciente
           </div>
         )}
@@ -112,9 +112,9 @@ export const LootScreen: React.FC<LootScreenProps> = ({
 
       {/* ENARM Pearl Display */}
       {pearl && (
-        <div className="bg-amber-50/70 p-4 sm:p-5 short:p-3 rounded-[2rem] border border-amber-100 text-left mb-6 short:mb-3 relative overflow-hidden z-10">
-          <div className="absolute top-3 right-3 text-amber-500/30"><BookOpen className="w-4 h-4" aria-hidden="true" /></div>
-          <span className="text-xs font-black uppercase text-amber-600 block tracking-widest mb-1 leading-none">Perla ENARM Desbloqueada</span>
+        <div className="bg-gold-50/70 p-4 sm:p-5 short:p-3 rounded-[2rem] border border-gold-100 text-left mb-6 short:mb-3 relative overflow-hidden z-10">
+          <div className="absolute top-3 right-3 text-gold-500/30"><BookOpen className="w-4 h-4" aria-hidden="true" /></div>
+          <span className="text-xs font-black uppercase text-gold-600 block tracking-widest mb-1 leading-none">Perla ENARM Desbloqueada</span>
           <h4 className="text-sm sm:text-base font-black text-slate-800 mb-1 leading-snug">{pearl.title}</h4>
           <p className="text-xs text-slate-600 leading-relaxed">{pearl.text}</p>
           {pearl.gpc_ref && <span className="text-xs font-bold text-slate-500 mt-2 block">GPC: {pearl.gpc_ref}</span>}
@@ -140,7 +140,7 @@ export const LootScreen: React.FC<LootScreenProps> = ({
         )}
         <button 
           onClick={onContinue} 
-          className="marker-btn w-full py-4 sm:py-5 short:py-3 short:sm:py-3 text-base sm:text-xl short:sm:text-base group shadow-amber-100/50"
+          className="marker-btn w-full py-4 sm:py-5 short:py-3 short:sm:py-3 text-base sm:text-xl short:sm:text-base group shadow-gold-100/50"
         >
           {continueLabel}
         </button>

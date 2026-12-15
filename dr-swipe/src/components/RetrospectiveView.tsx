@@ -36,7 +36,7 @@ export const RetrospectiveView: React.FC<RetrospectiveViewProps> = ({ history, o
           about a third of the screen (half a card visible at a time). */}
       <div className="flex justify-between items-center gap-3 mb-3 sm:mb-10 short:sm:mb-5 pt-4 sm:pt-6 relative z-10 border-b-2 border-slate-50 pb-3 sm:pb-8 short:sm:pb-4 shrink-0">
         <div className="min-w-0">
-          <span className="text-[11px] sm:text-[12px] font-black tracking-[0.3em] sm:tracking-[0.4em] text-primary/60 uppercase block mb-1 sm:mb-2 lettering">
+          <span className="text-label sm:text-caption font-black tracking-[0.3em] sm:tracking-[0.4em] text-primary/60 uppercase block mb-1 sm:mb-2 lettering">
             Log de Aprendizaje{history.length > 0 && ` · ${history.length} ${history.length === 1 ? 'carta' : 'cartas'}`}
           </span>
           <h2 className="text-2xl sm:text-4xl short:sm:text-3xl font-bold text-slate-800 tracking-tight lettering">
@@ -67,14 +67,14 @@ export const RetrospectiveView: React.FC<RetrospectiveViewProps> = ({ history, o
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: idx * 0.05 }}
               className={`p-4 sm:p-8 rounded-[1.75rem] sm:rounded-[2.5rem] border-2 relative overflow-hidden bg-white shadow-sm transition-all hover:shadow-md ${
-                item.isCorrect ? 'border-emerald-100' : 'border-rose-100 shadow-[0_5px_15px_rgba(244,63,94,0.05)]'
+                item.isCorrect ? 'border-success-100' : 'border-danger-100 shadow-[0_5px_15px_rgba(244,63,94,0.05)]'
               }`}
             >
               <div className="flex justify-between items-start gap-2 mb-3 sm:mb-6">
                 <span className="bg-slate-100 text-slate-500 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest lettering">
                   {item.category}
                 </span>
-                <span className={`text-[12px] font-bold px-4 py-1.5 rounded-full border-2 lettering ${item.points >= 0 ? 'bg-emerald-50 text-emerald-600 border-white' : 'bg-rose-50 text-rose-600 border-white'}`}>
+                <span className={`text-caption font-bold px-4 py-1.5 rounded-full border-2 lettering ${item.points >= 0 ? 'bg-success-50 text-success-600 border-white' : 'bg-danger-50 text-danger-600 border-white'}`}>
                   {item.points >= 0 ? '+' : ''}{item.points} pts
                 </span>
               </div>
@@ -85,7 +85,7 @@ export const RetrospectiveView: React.FC<RetrospectiveViewProps> = ({ history, o
 
               <div className="flex items-center gap-4 mb-3 sm:mb-6">
                 <span className={`text-xs font-bold px-5 py-2 rounded-2xl border-2 uppercase tracking-widest lettering ${
-                  item.isCorrect ? 'bg-emerald-500 text-white border-white' : 'bg-rose-500 text-white border-white'
+                  item.isCorrect ? 'bg-success-500 text-white border-white' : 'bg-danger-500 text-white border-white'
                 }`}>
                   <span className="inline-flex items-center gap-1.5">
                     {item.expectedAction === 'keep' ? 'ACEPTAR' : 'DESCARTAR'}
@@ -95,7 +95,7 @@ export const RetrospectiveView: React.FC<RetrospectiveViewProps> = ({ history, o
               </div>
 
               <div className={`p-4 sm:p-6 rounded-2xl sm:rounded-3xl text-[13px] sm:text-[14px] font-bold leading-relaxed border-2 border-dashed lettering italic ${
-                item.isCorrect ? 'bg-slate-50 border-emerald-100 text-slate-500' : 'bg-rose-50/30 border-rose-100 text-rose-600/80'
+                item.isCorrect ? 'bg-slate-50 border-success-100 text-slate-500' : 'bg-danger-50/30 border-danger-100 text-danger-600/80'
               }`}>
                 <span className="not-italic text-xs uppercase font-black mr-3 opacity-40">PERLA MÉDICA:</span>
                 "{item.feedback}"

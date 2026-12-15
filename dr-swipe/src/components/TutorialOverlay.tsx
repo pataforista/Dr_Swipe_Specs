@@ -96,7 +96,7 @@ const PracticeDeck: React.FC<{ onDone: () => void }> = ({ onDone }) => {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, x: card.expected === 'keep' ? 200 : -200, rotate: card.expected === 'keep' ? 12 : -12 }}
-              className="w-full max-w-[16rem] h-24 rounded-2xl border-2 border-[#CBC0D3] bg-white shadow-lg flex items-center justify-center px-4 text-base font-semibold text-slate-800 cursor-grab active:cursor-grabbing touch-none"
+              className="w-full max-w-[16rem] h-24 rounded-2xl border-2 border-thistle bg-white shadow-lg flex items-center justify-center px-4 text-base font-semibold text-slate-800 cursor-grab active:cursor-grabbing touch-none"
               role="article"
               aria-label={`Carta de práctica: ${card.text}`}
             >
@@ -104,7 +104,7 @@ const PracticeDeck: React.FC<{ onDone: () => void }> = ({ onDone }) => {
             </motion.div>
           )}
           {done && (
-            <motion.p key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-sm font-black text-emerald-600 uppercase tracking-wider">
+            <motion.p key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-sm font-black text-success-600 uppercase tracking-wider">
               ¡Listo! Ya sabes deslizar.
             </motion.p>
           )}
@@ -120,7 +120,7 @@ const PracticeDeck: React.FC<{ onDone: () => void }> = ({ onDone }) => {
           </button>
         </div>
       )}
-      <p role="status" className={`min-h-[2.5rem] text-xs font-bold leading-snug ${feedback ? (feedback.ok ? 'text-emerald-700' : 'text-rose-600') : 'text-slate-400'}`}>
+      <p role="status" className={`min-h-[2.5rem] text-xs font-bold leading-snug ${feedback ? (feedback.ok ? 'text-success-700' : 'text-danger-600') : 'text-slate-400'}`}>
         {feedback?.text ?? `Carta ${index + 1} de ${PRACTICE_CARDS.length}`}
       </p>
     </div>
@@ -147,7 +147,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ onComplete }) 
         {/* Washi Tape Header */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 sm:w-48 h-7 sm:h-10 washi-tape -rotate-1 shadow-sm border-x-2 border-white/40 z-20" />
 
-        <span className="text-primary block mb-6 sm:mb-10 text-xs sm:text-[12px] font-black tracking-[0.3em] sm:tracking-[0.4em] lettering uppercase">
+        <span className="text-primary block mb-6 sm:mb-10 text-xs sm:text-caption font-black tracking-[0.3em] sm:tracking-[0.4em] lettering uppercase">
           Guía de Estudio · {current + 1}/{SLIDES.length}
         </span>
 
@@ -172,7 +172,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ onComplete }) 
 
             {slide.practice ? <PracticeDeck onDone={() => setPracticeDone(true)} /> : (
             <div className="relative py-4 sm:py-6 px-3 sm:px-4 bg-slate-50 border-2 border-dashed border-slate-200 rounded-2 sm:rounded-3xl mb-6 sm:mb-8">
-              <p className="text-xs sm:text-[12px] font-black text-primary uppercase tracking-[0.25em] sm:tracking-[0.3em] lettering relative z-10">
+              <p className="text-xs sm:text-caption font-black text-primary uppercase tracking-[0.25em] sm:tracking-[0.3em] lettering relative z-10">
                 {slide.hint}
               </p>
             </div>
@@ -208,7 +208,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ onComplete }) 
         {(current === 0 || blocked) && (
           <button
             onClick={onComplete}
-            className="mt-4 px-4 py-3 text-xs font-black tracking-[0.4em] text-slate-500 hover:text-rose-500 transition-colors uppercase lettering italic"
+            className="mt-4 px-4 py-3 text-xs font-black tracking-[0.4em] text-slate-500 hover:text-danger-500 transition-colors uppercase lettering italic"
           >
             — SALTAR TUTORIAL —
           </button>
