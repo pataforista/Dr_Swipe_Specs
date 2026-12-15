@@ -22,3 +22,12 @@ export function computeSuccessOutcome(
   if (mistakesThisCase === 0) return 'perfect';
   return 'correct_with_errors';
 }
+
+/**
+ * Identifies one payout: the shift it belongs to and how many cases that shift
+ * had finished. Entering `reward` appends one case result, so the key changes
+ * exactly once per finished case and never when only the case on screen does.
+ */
+export function rewardPayoutKey(session: { startedAt: number; caseResults: readonly unknown[] }): string {
+  return `${session.startedAt}:${session.caseResults.length}`;
+}

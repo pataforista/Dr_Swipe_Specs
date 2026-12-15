@@ -578,8 +578,13 @@ export const gameMachine = setup({
           guard: ({ context }) => !context.isEnarmMode,
           actions: assign({ lifelineActive: true })
         },
-        // "Abandonar" from the pause menu.
-        RESTART: { target: 'idle', actions: ['resetGame'] },
+        // "Abandonar" from the pause menu. A case left after deciding cards
+        // counts as failed, like abandoning a lost one, so SM-2 brings it back;
+        // otherwise quitting was a free way out of a case going badly.
+        RESTART: [
+          { target: 'idle', guard: ({ context }) => context.currentCardIndex > 0, actions: ['recordFailure', 'resetGame'] },
+          { target: 'idle', actions: ['resetGame'] },
+        ],
         BUY_UNDO: {
           guard: ({ context }) => !context.isEnarmMode,
           actions: assign({

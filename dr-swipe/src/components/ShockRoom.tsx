@@ -145,8 +145,9 @@ export const ShockRoom: React.FC<ShockRoomProps> = ({
         transition={beat?.kind === 'wrong' ? { duration: 0.4 } : { duration: 0.3 }}
         className="paper-sheet p-4 sm:p-8 md:p-12 max-w-2xl w-full shadow-2xl relative bg-white border-2 border-rose-100 flex flex-col"
       >
-        {/* Washi Tape Accent */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-10 washi-tape -rotate-1 shadow-sm border-x-2 border-white/40 z-20" />
+        {/* Washi Tape Accent: narrow enough on a phone to clear the "Fase
+            Crítica" label on its left and the timer on its right (B3). */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-20 sm:w-40 h-6 sm:h-10 washi-tape -rotate-1 shadow-sm border-x-2 border-white/40 z-0" />
 
         {/* Stamp for a correct answer / a stabilized patient */}
         <AnimatePresence>

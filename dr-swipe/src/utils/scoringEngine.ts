@@ -26,10 +26,17 @@ export const COMBO_MILESTONES = [3, 5, 8, 12] as const;
 export const COMBO_MILESTONE_COINS = { 3: 4, 5: 8, 8: 15, 12: 25 } as const;
 
 /**
- * Calculate bonus coins for perfect round (zero mistakes across all cards).
+ * Bonus coins for a perfect round (zero mistakes across all cards).
+ *
+ * It used to be 10 coins per card (x2 hard, x3 extreme): ~280 per case, about
+ * 85% of a shift's income. A perfect shift paid for 30+ hints, so the hint (25)
+ * and the rewind (40) stopped being decisions after the first shift
+ * (DEFICIENCIAS A3). At 3 per card a perfect shift earns ~250-300 coins and a
+ * messy one ~60-80: a hint costs a real share of a shift again.
  */
+export const PERFECT_BONUS_PER_CARD = 3;
 export function calculatePerfectRoundBonus(totalCards: number, difficulty: string): number {
-  const base = totalCards * 10;
+  const base = totalCards * PERFECT_BONUS_PER_CARD;
   const mult = difficulty === 'extreme' ? 3 : difficulty === 'hard' ? 2 : 1;
   return base * mult;
 }

@@ -6,6 +6,13 @@ Revisión del 2026-11-11 sobre `main` (`626dce9`). Cada fila dice qué falla, d�
 
 **Sin datos suficientes** para: teléfono real, sonido y vibración, instalación de la PWA, despliegue en Cloudflare. Nada de eso se evalúa aquí.
 
+**Estado al 2026-12-15** (revisión de presentación y jugabilidad, partidas reales en Chromium a 390×844 y 1280×800: guardia ganada, perdida hasta "Error Crítico", modo estudio y simulacro ENARM).
+
+- **Cerradas:** A1 (seguía ocurriendo: 3 casos se registraban como 5; la guarda ahora identifica cada pago por sesión y número de resultado, con test), A2 (escalera de 7 rangos, el máximo a ~150 guardias, con test), A3 (bono de guardia perfecta de 10 a 3 créditos por carta: una guardia perfecta deja ~400–550 créditos en vez de ~1 700), B2 (los avisos se retiran al abrir Diario, Códex, repaso, ajustes o el siguiente expediente; el aviso de logro ya no se corta), B3, B6 (el pie de la carta muestra el paciente), B7, B9, B10, E1 (rango visible en el inicio y aviso de ascenso).
+- **Parcial:** C1 (el cierre de guardia ya usa el fondo de papel), B5 (en escritorio la carta pasa de 384 a 448 px de ancho máximo).
+- **Nuevo y cerrado:** "Abandonar" desde la pausa no registraba el caso; ahora cuenta como fallido si ya se decidió alguna carta, para que vuelva a repaso. El botín dice "Siguiente paciente (2/3)" o "Cerrar guardia", el expediente dice "Paciente 2 de 3" y el botín muestra los Favores ganados.
+- **Siguen abiertas:** C2–C10 salvo lo anterior, todo el bloque D (contenido, se corrige en `banco-clinico`), E2–E6 y F1–F8.
+
 **Gravedad.** Alta: altera el progreso del jugador o impide leer algo necesario. Media: se nota en la primera partida y resta credibilidad. Baja: pulido.
 
 | Bloque | Alta | Media | Baja |

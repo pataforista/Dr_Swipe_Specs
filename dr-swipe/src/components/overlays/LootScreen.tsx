@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Trophy, Zap, Coins, BookOpen } from 'lucide-react';
+import { Trophy, Zap, Coins, BookOpen, Handshake } from 'lucide-react';
 import type { EnarmPearl } from '../../types/game';
 import { useCountUp } from '../../hooks/useCountUp';
 import { MENTOR_NAMES, mentorSpriteUrl, type MentorLine } from '../../utils/dialogEngine';
@@ -18,10 +18,14 @@ interface LootScreenProps {
   onViewRetro?: () => void;
   /** Comment from Dra. Navarro / Dr. Vázquez on how the case went. */
   mentorLine?: MentorLine;
+  /** Favores del Adjunto earned by this case (they pay for a revive). */
+  favorsGained?: number;
+  /** Label of the main button: the next patient, or closing the shift. */
+  continueLabel?: string;
 }
 
 export const LootScreen: React.FC<LootScreenProps> = ({ 
-  score, xpTotal, coins, isPerfect, perfectBonus = 0, onContinue, pearl, feedbackHistoryCount = 0, onViewRetro, mentorLine
+  score, xpTotal, coins, isPerfect, perfectBonus = 0, onContinue, pearl, feedbackHistoryCount = 0, onViewRetro, mentorLine, favorsGained = 0, continueLabel = 'COBRAR Y CONTINUAR'
 }) => {
   const xpShown = useCountUp(xpTotal, 900, 350);
   const coinsTotal = coins + (isPerfect ? perfectBonus : 0);
@@ -96,6 +100,14 @@ export const LootScreen: React.FC<LootScreenProps> = ({
             Incluye bono de Guardia Perfecta: +{perfectBonus} créditos
           </div>
         )}
+        {/* Shown here as well as in a toast: the toast is dropped as soon as the
+            next patient's file opens. */}
+        {favorsGained > 0 && (
+          <div className="bg-white text-slate-600 px-4 py-2 rounded-2xl text-xs font-bold border border-[#E7E2F0] flex items-center justify-center gap-2">
+            <Handshake className="w-4 h-4 text-emerald-600 flex-shrink-0" aria-hidden="true" />
+            +{favorsGained} {favorsGained === 1 ? 'Favor' : 'Favores'} del Adjunto: pagan el rescate si pierdes a un paciente
+          </div>
+        )}
       </div>
 
       {/* ENARM Pearl Display */}
@@ -130,7 +142,7 @@ export const LootScreen: React.FC<LootScreenProps> = ({
           onClick={onContinue} 
           className="marker-btn w-full py-4 sm:py-5 short:py-3 short:sm:py-3 text-base sm:text-xl short:sm:text-base group shadow-amber-100/50"
         >
-          COBRAR Y CONTINUAR
+          {continueLabel}
         </button>
       </div>
 

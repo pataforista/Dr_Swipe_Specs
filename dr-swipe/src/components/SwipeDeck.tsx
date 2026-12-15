@@ -19,6 +19,8 @@ interface SwipeDeckProps {
   revealLethalDirection?: boolean;
   /** Rewind button, rendered in the action row so it can't overlap other controls. */
   undo?: { onUndo: () => void; disabled: boolean; charges: number; cost: number };
+  /** Patient on the card footer (it used to say "Guardia nocturna..." on every card). */
+  patientLabel?: string;
 }
 
 interface ExitInfo { direction: 'left' | 'right'; velocity: number }
@@ -35,7 +37,7 @@ const densityFor = (height: number): Density =>
   height < COMPACT_BELOW_PX ? 'compact' : height >= ROOMY_FROM_PX ? 'roomy' : 'normal';
 
 const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
-  cards, currentIndex, onSwipe, isLocked, lifelineActive, canUseLifeline, onUseLifeline, revealLethalDirection, undo
+  cards, currentIndex, onSwipe, isLocked, lifelineActive, canUseLifeline, onUseLifeline, revealLethalDirection, undo, patientLabel
 }) => {
   const { playSwipe } = useGameAudio();
   const topX = useMotionValue(0);
@@ -91,7 +93,7 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
   }, [isLocked, commitSwipe]);
 
   return (
-    <div className="flex flex-col items-center w-full max-w-sm mx-auto gap-2 sm:gap-6 px-2 sm:px-3 relative h-full min-h-0">
+    <div className="flex flex-col items-center w-full max-w-sm md:max-w-md mx-auto gap-2 sm:gap-6 px-2 sm:px-3 relative h-full min-h-0">
 
       {/* Progress indicator: in flow. As an absolutely positioned child above
           the deck it fell outside the root's overflow-hidden and never showed. */}
@@ -146,6 +148,7 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
                 topX={topX}
                 revealLethalDirection={revealLethalDirection}
                 density={density}
+                patientLabel={patientLabel}
               />
             );
           })}
@@ -296,6 +299,7 @@ interface DraggableCardProps {
   topX: MotionValue<number>;
   revealLethalDirection?: boolean;
   density: Density;
+  patientLabel?: string;
 }
 
 // Card categories are free text written by content authors, and several of
@@ -326,7 +330,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 };
 
 const DraggableCard: React.FC<DraggableCardProps> = ({
-  card, isTop, indexOffset, onCommit, isLocked, cardNumber, totalCards, topX, revealLethalDirection, density
+  card, isTop, indexOffset, onCommit, isLocked, cardNumber, totalCards, topX, revealLethalDirection, density, patientLabel
 }) => {
   // Each card owns its x. The top card mirrors it into the shared topX so the
   // cards behind can rise one step as it leaves (they used to read a private
@@ -592,7 +596,7 @@ const DraggableCard: React.FC<DraggableCardProps> = ({
 
       {/* Card Footer - lavender palette */}
       <div className={`${compact ? 'p-2' : 'p-3'} pl-8 sm:p-5 sm:pl-14 bg-[#FEFAFF] border-t border-[#E7E2F0] flex justify-between items-center text-xs font-bold text-slate-500 gap-2`}>
-        <span className="lettering text-sm sm:text-lg text-[#5C6784] truncate">Guardia nocturna...</span>
+        <span className="lettering text-sm sm:text-lg text-[#5C6784] truncate">{patientLabel ? `Exp. ${patientLabel}` : 'Expediente'}</span>
         <div className="bg-white px-2 sm:px-3 py-1 rounded-full border border-[#CBC0D3] text-[#2A2F3A] flex-shrink-0 whitespace-nowrap">
           {cardNumber}/{totalCards}
         </div>

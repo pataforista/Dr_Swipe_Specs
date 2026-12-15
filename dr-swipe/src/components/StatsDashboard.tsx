@@ -3,25 +3,9 @@ import { motion } from 'framer-motion';
 import { X, Trophy, FileCheck, TrendingUp, AlertCircle, Target, type LucideIcon } from 'lucide-react';
 import { useCodexStore } from '../store/useCodexStore';
 import { internSpriteUrl } from '../utils/dialogEngine';
+import { rankFor, nextRank, rankProgress } from '../utils/rankEngine';
 interface StatsDashboardProps {
   onClose: () => void;
-}
-
-const RANK_THRESHOLDS = [
-  { min: 0, label: 'ESTUDIANTE MÉDICO' },
-  { min: 500, label: 'INTERNO DE GUARDIA' },
-  { min: 2000, label: 'MÉDICO RESIDENTE' },
-  { min: 5000, label: 'ESPECIALISTA' },
-  { min: 10000, label: 'JEFE DE ENSEÑANZA' },
-  { min: 25000, label: 'DIRECTOR MÉDICO' },
-];
-
-function getRank(xp: number) {
-  let rank = RANK_THRESHOLDS[0].label;
-  for (const t of RANK_THRESHOLDS) {
-    if (xp >= t.min) rank = t.label;
-  }
-  return rank;
 }
 
 export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
@@ -32,11 +16,9 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
     ? Math.round((stats.correct_swipes / totalSwipes) * 100)
     : 0;
 
-  const rank = getRank(stats.xp);
-  const nextThreshold = RANK_THRESHOLDS.find(t => t.min > stats.xp);
-  const xpProgress = nextThreshold
-    ? Math.min(100, Math.round((stats.xp / nextThreshold.min) * 100))
-    : 100;
+  const rank = rankFor(stats.xp).label;
+  const nextThreshold = nextRank(stats.xp);
+  const xpProgress = rankProgress(stats.xp);
 
   return (
     <motion.div

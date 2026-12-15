@@ -229,7 +229,8 @@ const VitalsMonitor: React.FC<{ vitals: TelemetryHUDProps['lastVitals'] }> = ({ 
   if (!vitals) return (
     <div className={`${shell} text-slate-500`}>
       <span className="text-xs font-black uppercase tracking-widest">Telemetría</span>
-      <div className="flex-1 h-1 bg-slate-200/70 rounded-full" />
+      {/* An empty bar read as a broken monitor (B7): say what fills it. */}
+      <span className="text-xs italic text-slate-400 truncate">sin lectura todavía</span>
     </div>
   );
 

@@ -36,8 +36,10 @@ export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, m
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col items-center overflow-y-auto overscroll-contain p-4 sm:p-6 bg-slate-900/60 backdrop-blur-sm">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(0,0,0,0.4)_100%)] pointer-events-none" />
+    // Same paper backdrop as the other sheets: the dark panel was a third
+    // visual language that only this screen used (DEFICIENCIAS C1).
+    <div className="fixed inset-0 z-[200] flex flex-col items-center overflow-y-auto overscroll-contain p-4 sm:p-6 bg-paper/90 backdrop-blur-sm">
+      <div className="absolute inset-0 pointer-events-none opacity-[0.03] medical-grid" />
       
       <motion.div 
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -120,12 +122,23 @@ export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, m
               <div className="flex items-start gap-3">
                 <Brain className="w-5 h-5 text-indigo-500 flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-bold text-indigo-900">
-                    {metrics.casesScheduledAhead} {metrics.casesScheduledAhead === 1 ? 'caso' : 'casos'} para repasar
-                  </p>
-                  <p className="text-xs font-medium text-indigo-700/70 mt-0.5 leading-tight">
-                    Programado en tu sistema de estudio. Te lo volveremos a preguntar pronto para asegurar la memoria a largo plazo.
-                  </p>
+                  {metrics.casesScheduledAhead > 0 ? (
+                    <>
+                      <p className="text-sm font-bold text-indigo-900">
+                        {metrics.casesScheduledAhead} {metrics.casesScheduledAhead === 1 ? 'caso' : 'casos'} para repasar
+                      </p>
+                      <p className="text-xs font-medium text-indigo-700/70 mt-0.5 leading-tight">
+                        {metrics.casesScheduledAhead === 1 ? 'Volverá' : 'Volverán'} pronto en «Repaso pendiente» para fijar lo que costó.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-bold text-indigo-900">Nada urgente que repasar</p>
+                      <p className="text-xs font-medium text-indigo-700/70 mt-0.5 leading-tight">
+                        Los casos de hoy volverán en unos días, espaciados, para que no se olviden.
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
             </motion.div>

@@ -16,13 +16,14 @@ import { safeStorage } from './utils/safeStorage';
 import { LIFELINE_COST, UNDO_COST } from './store/useCodexStore';
 import { pickDialog, seededRng, greetingContext, MENTOR_NAMES, mentorSpriteUrl, preloadMentorSprites, splitSignature, readingTimeMs, type CommentSigner } from './utils/dialogEngine';
 import { favorsForCase, REVIVE_FAVOR_COST } from './utils/favorsEngine';
-import { computeSuccessOutcome } from './utils/rewardsEngine';
+import { computeSuccessOutcome, rewardPayoutKey } from './utils/rewardsEngine';
 import { useCodexStore, type SessionProgress } from './store/useCodexStore';
 import { useFocusTrap } from './hooks/useFocusTrap';
 import { useSessionCommit } from './hooks/useSessionCommit';
 import { computeSessionMetrics, specialtyFromCaseId } from './utils/sessionEngine';
 import { PerformanceReview } from './components/overlays/PerformanceReview';
 import { monitoringEnabled } from './utils/monitoring';
+import { rankFor, rankUp } from './utils/rankEngine';
 
 // None of these are needed for the first paint (idle screen / first card),
 // so they ship as separate chunks instead of bloating the initial bundle.
@@ -67,10 +68,14 @@ export function App() {
   const [showSettings, setShowSettings] = useState(false);
   const timeLimitRef = useRef<number>(60);
   const pendingDeckRef = useRef<Card[]>([]);
-  // Guards the reward effect: a case must only be paid out once. Without this,
-  // setCurrentCase(nextCase) during the `reward` state re-fires the effect and
-  // pays XP/coins twice while registering the *next* case as already solved.
-  const rewardedCaseRef = useRef<string | null>(null);
+  // Guards the reward effect: a case must only be paid out once. "Cobrar y
+  // continuar" calls setCurrentCase(nextCase) while the machine is still in
+  // `reward`, which re-fires the effect. The guard used to compare case ids, so
+  // the new id slipped through and the previous score was paid again under the
+  // next case's name (3 cases registered as 5 solved, DEFICIENCIAS A1). Each
+  // entry to `reward` appends exactly one case result, so the shift start plus
+  // the result count identifies a payout whatever case is on screen.
+  const rewardedKeyRef = useRef<string | null>(null);
   // Holds the saved snapshot between resumeSession() and the intro button.
   const pendingResumeRef = useRef<SessionProgress | null>(null);
   const mentorTimerRef = useRef<number | null>(null);
@@ -86,6 +91,9 @@ export function App() {
   const [isLoadingCase, setIsLoadingCase] = useState(false);
   const [showRetro, setShowRetro] = useState(false);
   const [caseQueue, setCaseQueue] = useState<ClinicalCase[]>([]);
+  // Which patient of the shift is on screen, so the file and the loot screen
+  // can say "2 de 3" (the player had no idea how long a shift was).
+  const [shiftPosition, setShiftPosition] = useState({ index: 1, total: 1 });
   const [rewardToast, setRewardToast] = useState<{ show: boolean; text: string; type: ToastType }>({ show: false, text: '', type: 'coins' });
   const [showIntro, setShowIntro] = useState(false);
   const [lastSwipePoints, setLastSwipePoints] = useState<number | null>(null);
@@ -165,6 +173,23 @@ export function App() {
     const queue = toastQueueRef.current;
     return () => { timers.current.forEach(window.clearTimeout); queue.reset(); };
   }, []);
+
+  // Toasts sit over the top of the screen. News from the screen the player
+  // just left (a payout, an achievement) covered the titles of the Diario, the
+  // Códex, the card review and the next patient's file (DEFICIENCIAS B2).
+  const dismissToasts = useCallback(() => {
+    toastTimersRef.current.forEach(window.clearTimeout);
+    toastTimersRef.current = [];
+    toastQueueRef.current.reset();
+    setRewardToast(prev => (prev.show ? { ...prev, show: false } : prev));
+  }, []);
+  const screenOpened = showStats || showCodex || showRetro || showSettings || showIntro;
+  useEffect(() => {
+    if (!screenOpened) return;
+    // Deferred a tick, like showToast: no setState while React commits.
+    const t = window.setTimeout(dismissToasts, 0);
+    return () => window.clearTimeout(t);
+  }, [screenOpened, dismissToasts]);
 
   const showToast = useCallback((text: string, type: ToastType = 'coins') => {
     if (!toastQueueRef.current.enqueue({ text, type })) return;
@@ -275,13 +300,22 @@ export function App() {
 
   useEffect(() => {
     if (state.matches('reward') && currentCase) {
-      if (rewardedCaseRef.current === currentCase.case_id) return; // already paid out
-      rewardedCaseRef.current = currentCase.case_id;
+      const payoutKey = rewardPayoutKey(state.context.session);
+      if (rewardedKeyRef.current === payoutKey) return; // already paid out
+      rewardedKeyRef.current = payoutKey;
+      // The case being paid is the machine's, not whichever case is on screen.
+      if (state.context.caseId && state.context.caseId !== currentCase.case_id) return;
       playVictory();
       const streakMult = getDailyStreakMultiplier(dailyStreak);
       // The score can go negative (lethal misses), XP never does.
       const xpGained = Math.max(0, Math.floor(state.context.score * streakMult));
+      const xpBefore = useCodexStore.getState().stats.xp;
       addXp(xpGained);
+      const promoted = rankUp(xpBefore, xpBefore + xpGained);
+      if (promoted) {
+        showToast(`¡Ascenso! Ahora eres ${promoted.label}`, 'milestone');
+        triggerHaptic('criticalSuccess');
+      }
       let totalCoins = state.context.coinsEarnedThisCase;
       const isPerfectRound = state.context.mistakesThisCase === 0 && !state.context.wasRescued && !state.context.usedUndoThisCase;
       if (isPerfectRound) {
@@ -306,7 +340,7 @@ export function App() {
       const pearl = currentCase.enarm_pearl ?? currentCase.perla_enarm;
       if (pearl) unlockPearl({ ...pearl, id: pearl.id || pearl.title, category: pearl.category || currentCase.theme_config?.toUpperCase() });
     } else if (!state.matches('reward')) {
-      rewardedCaseRef.current = null;
+      rewardedKeyRef.current = null;
     }
   }, [state, currentCase, dailyStreak, addXp, addCoins, earnFavors, registerCaseSolved, unlockPearl, showToast, playVictory]);
 
@@ -332,9 +366,10 @@ export function App() {
   useEffect(() => {
     const earned = unlockEarnedAchievements();
     if (earned.length === 0) return;
-    const line = pickDialog('logro');
+    // Name only: the mentor quote that followed it was cut off at three lines,
+    // and its generic praise read wrong on failure achievements.
     const extra = earned.length > 1 ? ` (+${earned.length - 1} más)` : '';
-    showToast(`${earned[0].nombre}${extra} · ${MENTOR_NAMES[line.quien]}: "${line.texto}"`, 'milestone');
+    showToast(`Logro desbloqueado: ${earned[0].nombre}${extra}`, 'milestone');
     triggerHaptic('criticalSuccess');
   }, [stats, caseProgress, unlockedPearls, favors, dailyStreak, achievements, unlockEarnedAchievements, showToast]);
 
@@ -369,6 +404,7 @@ export function App() {
       const caseData = loadedCases[0];
       setCurrentCase(caseData);
       setCaseQueue(loadedCases.slice(1));
+      setShiftPosition({ index: 1, total: loadedCases.length });
       const timeLimit = computeTimeLimit(caseData.card_stream.length, caseData.difficulty);
       timeLimitRef.current = timeLimit;
       // Shuffled per game (see utils/deckOrder.ts): authored order made the
@@ -402,6 +438,7 @@ export function App() {
       }
       setCurrentCase(caseData);
       setCaseQueue([]); // Clearing queue for resumed cases to avoid complexity
+      setShiftPosition({ index: 1, total: 1 });
 
       const timeLimit = computeTimeLimit(caseData.card_stream.length, caseData.difficulty);
       setTimeLeft(timeLimit);
@@ -448,6 +485,7 @@ export function App() {
       const caseData = loadedCases[0];
       setCurrentCase(caseData);
       setCaseQueue(loadedCases.slice(1));
+      setShiftPosition({ index: 1, total: loadedCases.length });
       const timeLimit = computeTimeLimit(caseData.card_stream.length, caseData.difficulty);
       timeLimitRef.current = timeLimit;
       pendingDeckRef.current = shuffleDeck(caseData.card_stream);
@@ -617,6 +655,7 @@ export function App() {
     const nextCase = caseQueue[0];
     setCurrentCase(nextCase);
     setCaseQueue(caseQueue.slice(1));
+    setShiftPosition(p => ({ ...p, index: p.index + 1 }));
     const { timeMultiplier } = computeAdaptiveDifficulty(state.context.session.maxCombo);
     const timeLimit = Math.max(30, Math.round(computeTimeLimit(nextCase.card_stream.length, nextCase.difficulty) * timeMultiplier));
     setTimeLeft(timeLimit);
@@ -658,7 +697,7 @@ export function App() {
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="paper-sheet p-6 sm:p-10 short:p-5 short:sm:p-6 land:p-4 land:sm:p-4 max-w-md land:max-w-3xl w-full text-center shadow-xl relative bg-white my-auto shrink-0 land:grid land:grid-cols-2 land:gap-5 land:items-center">
             <div>
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 sm:w-40 h-6 sm:h-8 washi-tape -rotate-1 shadow-sm" />
-            <span className="text-xs font-bold text-slate-500 uppercase lettering block mt-3 sm:mt-4 land:mt-2 mb-1 sm:mb-2">EXPEDIENTE MÉDICO</span>
+            <span className="text-xs font-bold text-slate-500 uppercase lettering block mt-3 sm:mt-4 land:mt-2 mb-1 sm:mb-2">EXPEDIENTE MÉDICO{shiftPosition.total > 1 && ` · PACIENTE ${shiftPosition.index} DE ${shiftPosition.total}`}</span>
             <h2 className="text-3xl sm:text-5xl short:sm:text-4xl land:text-2xl land:sm:text-3xl font-black text-slate-800 lettering mb-3 sm:mb-4 land:mb-2 land:sm:mb-2 break-words">{currentCase.patient_intro.name}</h2>
             <div className="bg-slate-50 p-4 sm:p-6 short:p-3 short:sm:p-4 rounded-2xl mb-4 land:mb-0 border-2 border-dashed border-slate-100 italic lettering text-base sm:text-lg short:sm:text-base land:text-sm land:sm:text-sm">"{currentCase.patient_intro.arrival_scenario}"</div>
             </div>
@@ -748,13 +787,26 @@ export function App() {
                 {menuGreeting.texto}
               </p>
             </div>
-            {dailyStreak > 0 && (() => {
+            {(stats.total_sessions > 0 || dailyStreak > 0) && (() => {
               const playedToday = lastPlayedDate === new Date().toISOString().slice(0, 10);
               return (
-                <div className={`flex items-center gap-2 px-4 sm:px-6 py-2 rounded-2xl mb-5 sm:mb-6 short:mb-3 short:sm:mb-3 land:mt-3 land:mb-0 short:py-1.5 shadow-sm font-bold lettering uppercase text-xs ${
-                  playedToday ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-600 animate-pulse'
-                }`}>
-                  Racha: {dailyStreak} Días{!playedToday && ' — ¡juega hoy para no perderla!'}
+                <div className="flex flex-wrap items-center justify-center gap-2 mb-5 sm:mb-6 short:mb-3 short:sm:mb-3 land:mt-3 land:mb-0">
+                  {/* The rank used to live only inside the Diario (E1). */}
+                  <button
+                    type="button"
+                    onClick={() => setShowStats(true)}
+                    className="px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs bg-white border border-[#E7E2F0] text-slate-600 hover:border-primary/40 cursor-pointer"
+                    aria-label={`Rango actual: ${rankFor(stats.xp).label}. Abrir el diario`}
+                  >
+                    {rankFor(stats.xp).label}
+                  </button>
+                  {dailyStreak > 0 && (
+                    <div className={`px-3 sm:px-4 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs ${
+                      playedToday ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-600 animate-pulse'
+                    }`}>
+                      Racha: {dailyStreak} {dailyStreak === 1 ? 'día' : 'días'}{!playedToday && ' — ¡juega hoy para no perderla!'}
+                    </div>
+                  )}
                 </div>
               );
             })()}
@@ -857,7 +909,7 @@ export function App() {
         );
       case state.matches('triage'):
         return (
-          <div className="flex flex-col items-center justify-center w-full max-w-sm gap-2 sm:gap-4 px-2 sm:px-4 h-full pt-1 pb-1 sm:pb-3">
+          <div className="flex flex-col items-center justify-center w-full max-w-sm md:max-w-md gap-2 sm:gap-4 px-2 sm:px-4 h-full pt-1 pb-1 sm:pb-3">
             <div className="relative w-full h-full flex flex-col items-center">
               {/* Mistake notes sit over the card header (subject and number),
                   never over the card text or the action buttons. */}
@@ -892,7 +944,7 @@ export function App() {
               <div className="relative z-0 isolate w-full h-full flex flex-col items-center">
               {/* Locked under overlays too: the event sheet pauses the clock but
                   left the card draggable, so cards could be decided off the clock. */}
-              <SwipeDeck cards={state.context.deck} currentIndex={state.context.currentCardIndex} onSwipe={handleSwipe} isLocked={isLoadingCase || isPaused || hitStop || isOverlayActive} lifelineActive={state.context.lifelineActive} canUseLifeline={stats.coins >= LIFELINE_COST && !state.context.lifelineActive && !state.context.isEnarmMode} onUseLifeline={handleLifeline} revealLethalDirection={state.context.isSandiaMode} undo={{ onUndo: handleUndo, disabled: !canUndo || (state.context.undoCharges === 0 && stats.coins < UNDO_COST) || state.context.isEnarmMode, charges: state.context.isEnarmMode ? 0 : state.context.undoCharges, cost: UNDO_COST }} />
+              <SwipeDeck cards={state.context.deck} currentIndex={state.context.currentCardIndex} onSwipe={handleSwipe} isLocked={isLoadingCase || isPaused || hitStop || isOverlayActive} lifelineActive={state.context.lifelineActive} canUseLifeline={stats.coins >= LIFELINE_COST && !state.context.lifelineActive && !state.context.isEnarmMode} onUseLifeline={handleLifeline} revealLethalDirection={state.context.isSandiaMode} undo={{ onUndo: handleUndo, disabled: !canUndo || (state.context.undoCharges === 0 && stats.coins < UNDO_COST) || state.context.isEnarmMode, charges: state.context.isEnarmMode ? 0 : state.context.undoCharges, cost: UNDO_COST }} patientLabel={currentCase?.patient_intro.name} />
               </div>
             </div>
           </div>
@@ -930,6 +982,8 @@ export function App() {
             perfectBonus={calculatePerfectRoundBonus(state.context.deck.length, state.context.difficulty)}
             pearl={currentCase?.enarm_pearl ?? currentCase?.perla_enarm}
             feedbackHistoryCount={state.context.feedbackHistory.length}
+            favorsGained={favorsForCase(computeSuccessOutcome(state.context.wasRescued, state.context.mistakesThisCase), state.context.mistakesThisCase)}
+            continueLabel={caseQueue.length > 0 ? `SIGUIENTE PACIENTE (${shiftPosition.index + 1}/${shiftPosition.total})` : 'CERRAR GUARDIA'}
             onViewRetro={() => setShowRetro(true)}
             onContinue={() => {
               if (caseQueue.length > 0) handleCaseTransition();

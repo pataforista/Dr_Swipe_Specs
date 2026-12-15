@@ -85,9 +85,9 @@ describe('scoringEngine unit tests', () => {
 
   describe('calculatePerfectRoundBonus', () => {
     it('should calculate perfect round bonus based on difficulty and deck size', () => {
-      expect(calculatePerfectRoundBonus(10, 'standard')).toBe(100);
-      expect(calculatePerfectRoundBonus(10, 'hard')).toBe(200);
-      expect(calculatePerfectRoundBonus(10, 'extreme')).toBe(300);
+      expect(calculatePerfectRoundBonus(10, 'standard')).toBe(30);
+      expect(calculatePerfectRoundBonus(10, 'hard')).toBe(60);
+      expect(calculatePerfectRoundBonus(10, 'extreme')).toBe(90);
     });
   });
 
