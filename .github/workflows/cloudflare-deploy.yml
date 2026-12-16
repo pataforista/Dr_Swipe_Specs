@@ -13,6 +13,9 @@ jobs:
     permissions:
       contents: read
       deployments: write
+    env:
+      # Token de solo lectura para pataforista/banco-clinico (privado).
+      BANCO_CLINICO_TOKEN: ${{ secrets.BANCO_CLINICO_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -36,6 +39,26 @@ jobs:
           for f in content_drafts/distractores_lote*.json; do
             python3 tools/insert_distractors.py cases "$f" --check
           done
+
+      # cases/ se genera desde el banco clínico único (pataforista/banco-clinico). Con el secreto
+      # BANCO_CLINICO_TOKEN se comprueba que coincida; sin él, se avisa y se omite.
+      - name: Checkout banco clínico (si hay token)
+        if: env.BANCO_CLINICO_TOKEN != ''
+        uses: actions/checkout@v4
+        with:
+          repository: pataforista/banco-clinico
+          token: ${{ secrets.BANCO_CLINICO_TOKEN }}
+          path: .banco-clinico
+
+      - name: Casos iguales al banco clínico
+        if: env.BANCO_CLINICO_TOKEN != ''
+        run: npm run banco:verificar
+        env:
+          BANCO_CLINICO: .banco-clinico
+
+      - name: Aviso sin banco clínico
+        if: env.BANCO_CLINICO_TOKEN == ''
+        run: echo "::warning::Sin secreto BANCO_CLINICO_TOKEN; no se comprueba que cases/ coincida con el banco clínico."
 
       - name: Install dependencies
         run: cd dr-swipe && npm ci

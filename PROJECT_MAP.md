@@ -133,7 +133,7 @@ npm run build                                  # prebuild sincroniza casos; lueg
 npm run dev                                    # localhost:5173
 ```
 
-Antes de cada commit de código: `npm run lint && npm test && npm run build` (el build corre `tsc -b`). El CI valida **toda** rama (validador, los tres `--check`, tests, build) y despliega a Cloudflare Pages solo desde `main`/`master`.
+Antes de cada commit de código: `npm run lint && npm test && npm run build` (el build corre `tsc -b`). El CI valida **toda** rama (validador, los tres `--check`, que `cases/` coincida con el banco clínico único con `npm run banco:verificar` si existe el secreto `BANCO_CLINICO_TOKEN`, tests, build) y despliega a Cloudflare Pages solo desde `main`/`master`.
 
 ## 8. Trampas conocidas
 
