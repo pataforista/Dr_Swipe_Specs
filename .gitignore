@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# Banco clínico clonado por el CI (pataforista/banco-clinico)
+.banco-clinico/
