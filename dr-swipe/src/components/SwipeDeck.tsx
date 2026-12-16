@@ -5,6 +5,7 @@ import type { Card } from '../types/game';
 import { useGameAudio } from '../hooks/useGameAudio';
 import { triggerHaptic } from '../utils/hapticFeedback';
 import { LIFELINE_COST } from '../store/useCodexStore';
+import { cardTheme } from '../utils/cosmetics';
 import { calculateExitPosition, decideSwipe, exitDuration, releaseVelocity, SWIPE_CONFIG } from '../utils/swipePhysics';
 
 interface SwipeDeckProps {
@@ -19,6 +20,10 @@ interface SwipeDeckProps {
   revealLethalDirection?: boolean;
   /** Rewind button, rendered in the action row so it can't overlap other controls. */
   undo?: { onUndo: () => void; disabled: boolean; charges: number; cost: number };
+  /** Patient on the card footer (it used to say "Guardia nocturna..." on every card). */
+  patientLabel?: string;
+  /** Card cover bought in the shop (cosmetic only). */
+  themeId?: string;
 }
 
 interface ExitInfo { direction: 'left' | 'right'; velocity: number }
@@ -35,7 +40,7 @@ const densityFor = (height: number): Density =>
   height < COMPACT_BELOW_PX ? 'compact' : height >= ROOMY_FROM_PX ? 'roomy' : 'normal';
 
 const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
-  cards, currentIndex, onSwipe, isLocked, lifelineActive, canUseLifeline, onUseLifeline, revealLethalDirection, undo
+  cards, currentIndex, onSwipe, isLocked, lifelineActive, canUseLifeline, onUseLifeline, revealLethalDirection, undo, patientLabel, themeId
 }) => {
   const { playSwipe } = useGameAudio();
   const topX = useMotionValue(0);
@@ -91,7 +96,7 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
   }, [isLocked, commitSwipe]);
 
   return (
-    <div className="flex flex-col items-center w-full max-w-sm mx-auto gap-2 sm:gap-6 px-2 sm:px-3 relative h-full min-h-0">
+    <div className="flex flex-col items-center w-full max-w-sm md:max-w-md mx-auto gap-2 sm:gap-6 px-2 sm:px-3 relative h-full min-h-0">
 
       {/* Progress indicator: in flow. As an absolutely positioned child above
           the deck it fell outside the root's overflow-hidden and never showed. */}
@@ -146,6 +151,8 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
                 topX={topX}
                 revealLethalDirection={revealLethalDirection}
                 density={density}
+                patientLabel={patientLabel}
+                themeId={themeId}
               />
             );
           })}
@@ -190,7 +197,7 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
             onClick={() => commitSwipe('left')}
             whileHover={!isLocked ? { scale: 1.15, y: -4 } : {}}
             whileTap={!isLocked ? { scale: 0.9 } : {}}
-            className={`w-16 sm:w-20 h-16 sm:h-20 rounded-full bg-white border text-accent-alert shadow-xl flex items-center justify-center text-2xl sm:text-3xl hover:bg-rose-50 hover:border-accent-alert/50 transition-all disabled:opacity-20 select-none overflow-hidden active:shadow-inner relative ${
+            className={`w-16 sm:w-20 h-16 sm:h-20 rounded-full bg-white border text-accent-alert shadow-xl flex items-center justify-center text-2xl sm:text-3xl hover:bg-danger-50 hover:border-accent-alert/50 transition-all disabled:opacity-20 select-none overflow-hidden active:shadow-inner relative ${
               lifelineActive && cards[currentIndex]?.expected_action === 'discard' ? 'sticker-glow border-accent-alert/100 animate-pulse' : 'border-slate-200'
             }`}
           >
@@ -213,7 +220,7 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
             whileHover={canUseLifeline && !isLocked ? { scale: 1.15, rotate: 180, boxShadow: '0 0 30px rgba(129,140,248,0.4)' } : {}}
             whileTap={canUseLifeline && !isLocked ? { scale: 0.85 } : {}}
             className={`w-12 sm:w-14 h-12 sm:h-14 rounded-full border shadow-lg flex items-center justify-center text-xl sm:text-2xl transition-all ${
-              lifelineActive ? 'bg-amber-100 border-secondary text-amber-700 sticker-glow' : 'bg-white border-slate-200 text-secondary hover:bg-amber-50 hover:border-secondary/40 disabled:opacity-20'
+              lifelineActive ? 'bg-gold-100 border-secondary text-gold-700 sticker-glow' : 'bg-white border-slate-200 text-secondary hover:bg-gold-50 hover:border-secondary/40 disabled:opacity-20'
             }`}
               title={`Escanear Carta (Cuesta ${LIFELINE_COST} cr.)`}
           >
@@ -234,7 +241,7 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
               onClick={() => undo.onUndo()}
               whileTap={!undo.disabled && !isLocked ? { scale: 0.85 } : {}}
               className={`w-12 sm:w-14 h-12 sm:h-14 rounded-full border shadow-lg flex items-center justify-center transition-colors disabled:opacity-20 ${
-                undo.charges === 0 ? 'bg-amber-100 border-amber-300 text-amber-700' : 'bg-white border-slate-200 text-slate-600'
+                undo.charges === 0 ? 'bg-gold-100 border-gold-300 text-gold-700' : 'bg-white border-slate-200 text-slate-600'
               }`}
             >
               {undo.charges === 0
@@ -296,6 +303,8 @@ interface DraggableCardProps {
   topX: MotionValue<number>;
   revealLethalDirection?: boolean;
   density: Density;
+  patientLabel?: string;
+  themeId?: string;
 }
 
 // Card categories are free text written by content authors, and several of
@@ -326,7 +335,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 };
 
 const DraggableCard: React.FC<DraggableCardProps> = ({
-  card, isTop, indexOffset, onCommit, isLocked, cardNumber, totalCards, topX, revealLethalDirection, density
+  card, isTop, indexOffset, onCommit, isLocked, cardNumber, totalCards, topX, revealLethalDirection, density, patientLabel, themeId
 }) => {
   // Each card owns its x. The top card mirrors it into the shared topX so the
   // cards behind can rise one step as it leaves (they used to read a private
@@ -450,8 +459,10 @@ const DraggableCard: React.FC<DraggableCardProps> = ({
   // and ¡ENARM! badge gave the answer away. Only shown in study mode.
   const isCritical = !!revealLethalDirection && !!card.safety_flags?.decision_critical;
 
-  const cardBg = isLethal ? 'bg-[#FEF2F4]' : isCritical ? 'bg-[#FDFBFF]' : 'bg-white';
-  const accentColor = isLethal ? 'border-[#EFD3D7] shadow-[rgba(239,211,215,0.3)]' : isCritical ? 'border-[#CBC0D3] shadow-[rgba(203,192,211,0.3)]' : 'border-[#CBC0D3] shadow-[rgba(142,154,175,0.15)]';
+  const cardBg = isLethal ? 'bg-lethal-wash' : isCritical ? 'bg-critical-wash' : 'bg-white';
+  // The cover only dresses ordinary cards: the high-risk tint stays as is.
+  const theme = cardTheme(themeId);
+  const accentColor = isLethal ? 'border-blush shadow-[rgba(239,211,215,0.3)]' : isCritical ? 'border-thistle shadow-[rgba(203,192,211,0.3)]' : theme.frame;
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     pastThresholdRef.current = false;
@@ -524,20 +535,20 @@ const DraggableCard: React.FC<DraggableCardProps> = ({
       {isTop && <motion.div style={{ backgroundColor: washColor }} className="absolute inset-0 z-40 pointer-events-none rounded-[2.5rem]" />}
 
       {/* Red line margin effect (Notebook style) */}
-      <div className="absolute left-10 top-0 bottom-0 w-px bg-rose-200/40 z-10" />
+      <div className="absolute left-10 top-0 bottom-0 w-px bg-danger-200/40 z-10" />
 
       {/* Swipe Stamps - Marker Style with lavender palette */}
       {/* Stamps sit on the side the card is moving away from, so they stay
           inside the card instead of being clipped by its edge. */}
       <motion.div style={{ opacity: isTop ? overlayOpacityLeft : 0 }} className="absolute top-20 right-5 z-50 pointer-events-none">
-        <div className="bg-white/90 text-[#C3324B] font-bold lettering text-xl sm:text-2xl px-4 py-1.5 rounded-xl rotate-12 shadow-md border-4 border-[#EFD3D7]">DESCARTAR</div>
+        <div className="bg-white/90 text-accent-alert font-bold lettering text-xl sm:text-2xl px-4 py-1.5 rounded-xl rotate-12 shadow-md border-4 border-blush">DESCARTAR</div>
       </motion.div>
       <motion.div style={{ opacity: isTop ? overlayOpacityRight : 0 }} className="absolute top-20 left-5 z-50 pointer-events-none">
-        <div className="bg-white/90 text-[#5C6784] font-bold lettering text-xl sm:text-2xl px-4 py-1.5 rounded-xl -rotate-12 shadow-md border-4 border-[#5C6784]">ACEPTAR</div>
+        <div className="bg-white/90 text-primary font-bold lettering text-xl sm:text-2xl px-4 py-1.5 rounded-xl -rotate-12 shadow-md border-4 border-primary">ACEPTAR</div>
       </motion.div>
 
       {/* Header (Subject Tab) - lavender palette */}
-      <div className={`${compact ? 'p-2.5 pl-8' : 'p-4 pl-8'} ${roomy ? 'sm:p-6 sm:pl-14' : 'sm:pl-14'} flex justify-between items-center gap-2 border-b border-[#E7E2F0] ${isLethal ? 'bg-[#FEF2F4]' : isCritical ? 'bg-[#FDFBFF]' : 'bg-[#FEFAFF]'}`}>
+      <div className={`${compact ? 'p-2.5 pl-8' : 'p-4 pl-8'} ${roomy ? 'sm:p-6 sm:pl-14' : 'sm:pl-14'} flex justify-between items-center gap-2 border-b border-lilac ${isLethal ? 'bg-lethal-wash' : isCritical ? 'bg-critical-wash' : theme.strip}`}>
         <div className="flex flex-col min-w-0">
           <span className="text-xs font-black uppercase tracking-widest text-slate-500 mb-1">Materia</span>
           <span className="bg-white px-2 sm:px-3 py-1 rounded-lg text-xs font-bold text-slate-600 shadow-sm border border-slate-100 flex items-center gap-1 sm:gap-2 truncate">
@@ -568,22 +579,22 @@ const DraggableCard: React.FC<DraggableCardProps> = ({
       {(isLethal || isCritical) && (
         <div className="p-4 sm:p-6 pt-0 sm:pt-0 pl-8 sm:pl-14 flex justify-center gap-2 sm:gap-3 flex-wrap">
           {lethalIfAccepted && (
-            <div className="bg-[#C3324B] text-white text-xs font-black px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider flex items-center gap-1">
+            <div className="bg-accent-alert text-white text-xs font-black px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider flex items-center gap-1">
               <Skull className="w-3.5 h-3.5" aria-hidden="true" /> LETAL SI LO ACEPTAS
             </div>
           )}
           {lethalNeutral && (
-            <div className="bg-[#C3324B] text-white text-xs font-black px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider flex items-center gap-1">
+            <div className="bg-accent-alert text-white text-xs font-black px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider flex items-center gap-1">
               <TriangleAlert className="w-3.5 h-3.5" aria-hidden="true" /> ALTO RIESGO
             </div>
           )}
           {lethalIfDiscarded && (
-            <div className="bg-[#5C6784] text-white text-xs font-black px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider border-2 border-[#CBC0D3] flex items-center gap-1">
+            <div className="bg-primary text-white text-xs font-black px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider border-2 border-thistle flex items-center gap-1">
               <Skull className="w-3.5 h-3.5" aria-hidden="true" /> LETAL SI LO TIRAS
             </div>
           )}
           {isCritical && (
-             <div className="bg-[#CBC0D3] text-[#2A2F3A] text-xs font-bold px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider flex items-center gap-1">
+             <div className="bg-thistle text-ink text-xs font-bold px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider flex items-center gap-1">
               <Eye className="w-3.5 h-3.5" aria-hidden="true" /> ¡ENARM!
             </div>
           )}
@@ -591,9 +602,9 @@ const DraggableCard: React.FC<DraggableCardProps> = ({
       )}
 
       {/* Card Footer - lavender palette */}
-      <div className={`${compact ? 'p-2' : 'p-3'} pl-8 sm:p-5 sm:pl-14 bg-[#FEFAFF] border-t border-[#E7E2F0] flex justify-between items-center text-xs font-bold text-slate-500 gap-2`}>
-        <span className="lettering text-sm sm:text-lg text-[#5C6784] truncate">Guardia nocturna...</span>
-        <div className="bg-white px-2 sm:px-3 py-1 rounded-full border border-[#CBC0D3] text-[#2A2F3A] flex-shrink-0 whitespace-nowrap">
+      <div className={`${compact ? 'p-2' : 'p-3'} pl-8 sm:p-5 sm:pl-14 ${isLethal ? 'bg-paper' : theme.strip} border-t border-lilac flex justify-between items-center text-xs font-bold text-slate-500 gap-2`}>
+        <span className={`lettering text-sm sm:text-lg ${theme.ink} truncate`}>{patientLabel ? `Exp. ${patientLabel}` : 'Expediente'}</span>
+        <div className="bg-white px-2 sm:px-3 py-1 rounded-full border border-thistle text-ink flex-shrink-0 whitespace-nowrap">
           {cardNumber}/{totalCards}
         </div>
       </div>

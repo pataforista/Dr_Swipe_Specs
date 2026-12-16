@@ -13,16 +13,19 @@ import { shuffleBossQuestion } from './utils/formatters';
 import { triggerHaptic } from './utils/hapticFeedback';
 import { calculatePerfectRoundBonus, getDailyStreakMultiplier, computeTimeLimit, computeAdaptiveDifficulty, isLethalCard, COMBO_MILESTONES } from './utils/scoringEngine';
 import { safeStorage } from './utils/safeStorage';
-import { LIFELINE_COST, UNDO_COST } from './store/useCodexStore';
+import { LIFELINE_COST, UNDO_COST, DAILY_GOAL_CORRECT, DAILY_GOAL_REWARD, currentDailyGoal } from './store/useCodexStore';
 import { pickDialog, seededRng, greetingContext, MENTOR_NAMES, mentorSpriteUrl, preloadMentorSprites, splitSignature, readingTimeMs, type CommentSigner } from './utils/dialogEngine';
 import { favorsForCase, REVIVE_FAVOR_COST } from './utils/favorsEngine';
-import { computeSuccessOutcome } from './utils/rewardsEngine';
+import { computeSuccessOutcome, rewardPayoutKey } from './utils/rewardsEngine';
 import { useCodexStore, type SessionProgress } from './store/useCodexStore';
 import { useFocusTrap } from './hooks/useFocusTrap';
 import { useSessionCommit } from './hooks/useSessionCommit';
-import { computeSessionMetrics, specialtyFromCaseId } from './utils/sessionEngine';
+import { computeSessionMetrics, specialtyFromCaseId, specialtyBreakdown } from './utils/sessionEngine';
 import { PerformanceReview } from './components/overlays/PerformanceReview';
 import { monitoringEnabled } from './utils/monitoring';
+import { rankFor, rankUp } from './utils/rankEngine';
+import { exportProgress, importProgress } from './utils/progressFile';
+import { SPECIALTY_LABELS } from './utils/codexStats';
 
 // None of these are needed for the first paint (idle screen / first card),
 // so they ship as separate chunks instead of bloating the initial bundle.
@@ -62,15 +65,21 @@ export function App() {
   const { playFeedback, playGacha, playCodeRed, playUndo, playLifeline, playVictory, playDefeat, startTriageAlarm, stopTriageAlarm } = useGameAudio();
   const { rootRef, vignetteRef, playImpact } = useImpactFeedback();
   const [currentCase, setCurrentCase] = useState<ClinicalCase | null>(null);
-  const { addXp, addCoins, registerCaseSolved, unlockPearl, updateSwipeResult, incrementSessions, spendCoins, updateDailyStreak, earnFavors, spendFavors, favors, recordRevive, noteCombo, unlockEarnedAchievements, unlockedPearls, achievements, saveSessionProgress, clearSessionProgress, sessionProgress, stats, dailyStreak, lastPlayedDate, settings = { soundEnabled: true, hapticsEnabled: true }, updateSettings, commitSession, caseProgress } = useCodexStore();
+  const { addXp, addCoins, registerCaseSolved, unlockPearl, updateSwipeResult, incrementSessions, spendCoins, updateDailyStreak, earnFavors, spendFavors, favors, recordRevive, noteCombo, unlockEarnedAchievements, unlockedPearls, achievements, saveSessionProgress, clearSessionProgress, sessionProgress, stats, dailyStreak, lastPlayedDate, settings = { soundEnabled: true, hapticsEnabled: true }, updateSettings, commitSession, caseProgress, activeCardTheme, dailyGoal, claimDailyGoal } = useCodexStore();
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>('all');
   const [showSettings, setShowSettings] = useState(false);
+  const backupInputRef = useRef<HTMLInputElement>(null);
+  const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const timeLimitRef = useRef<number>(60);
   const pendingDeckRef = useRef<Card[]>([]);
-  // Guards the reward effect: a case must only be paid out once. Without this,
-  // setCurrentCase(nextCase) during the `reward` state re-fires the effect and
-  // pays XP/coins twice while registering the *next* case as already solved.
-  const rewardedCaseRef = useRef<string | null>(null);
+  // Guards the reward effect: a case must only be paid out once. "Cobrar y
+  // continuar" calls setCurrentCase(nextCase) while the machine is still in
+  // `reward`, which re-fires the effect. The guard used to compare case ids, so
+  // the new id slipped through and the previous score was paid again under the
+  // next case's name (3 cases registered as 5 solved, DEFICIENCIAS A1). Each
+  // entry to `reward` appends exactly one case result, so the shift start plus
+  // the result count identifies a payout whatever case is on screen.
+  const rewardedKeyRef = useRef<string | null>(null);
   // Holds the saved snapshot between resumeSession() and the intro button.
   const pendingResumeRef = useRef<SessionProgress | null>(null);
   const mentorTimerRef = useRef<number | null>(null);
@@ -86,6 +95,9 @@ export function App() {
   const [isLoadingCase, setIsLoadingCase] = useState(false);
   const [showRetro, setShowRetro] = useState(false);
   const [caseQueue, setCaseQueue] = useState<ClinicalCase[]>([]);
+  // Which patient of the shift is on screen, so the file and the loot screen
+  // can say "2 de 3" (the player had no idea how long a shift was).
+  const [shiftPosition, setShiftPosition] = useState({ index: 1, total: 1 });
   const [rewardToast, setRewardToast] = useState<{ show: boolean; text: string; type: ToastType }>({ show: false, text: '', type: 'coins' });
   const [showIntro, setShowIntro] = useState(false);
   const [lastSwipePoints, setLastSwipePoints] = useState<number | null>(null);
@@ -165,6 +177,23 @@ export function App() {
     const queue = toastQueueRef.current;
     return () => { timers.current.forEach(window.clearTimeout); queue.reset(); };
   }, []);
+
+  // Toasts sit over the top of the screen. News from the screen the player
+  // just left (a payout, an achievement) covered the titles of the Diario, the
+  // Códex, the card review and the next patient's file (DEFICIENCIAS B2).
+  const dismissToasts = useCallback(() => {
+    toastTimersRef.current.forEach(window.clearTimeout);
+    toastTimersRef.current = [];
+    toastQueueRef.current.reset();
+    setRewardToast(prev => (prev.show ? { ...prev, show: false } : prev));
+  }, []);
+  const screenOpened = showStats || showCodex || showRetro || showSettings || showIntro;
+  useEffect(() => {
+    if (!screenOpened) return;
+    // Deferred a tick, like showToast: no setState while React commits.
+    const t = window.setTimeout(dismissToasts, 0);
+    return () => window.clearTimeout(t);
+  }, [screenOpened, dismissToasts]);
 
   const showToast = useCallback((text: string, type: ToastType = 'coins') => {
     if (!toastQueueRef.current.enqueue({ text, type })) return;
@@ -275,13 +304,22 @@ export function App() {
 
   useEffect(() => {
     if (state.matches('reward') && currentCase) {
-      if (rewardedCaseRef.current === currentCase.case_id) return; // already paid out
-      rewardedCaseRef.current = currentCase.case_id;
+      const payoutKey = rewardPayoutKey(state.context.session);
+      if (rewardedKeyRef.current === payoutKey) return; // already paid out
+      rewardedKeyRef.current = payoutKey;
+      // The case being paid is the machine's, not whichever case is on screen.
+      if (state.context.caseId && state.context.caseId !== currentCase.case_id) return;
       playVictory();
       const streakMult = getDailyStreakMultiplier(dailyStreak);
       // The score can go negative (lethal misses), XP never does.
       const xpGained = Math.max(0, Math.floor(state.context.score * streakMult));
+      const xpBefore = useCodexStore.getState().stats.xp;
       addXp(xpGained);
+      const promoted = rankUp(xpBefore, xpBefore + xpGained);
+      if (promoted) {
+        showToast(`¡Ascenso! Ahora eres ${promoted.label}`, 'milestone');
+        triggerHaptic('criticalSuccess');
+      }
       let totalCoins = state.context.coinsEarnedThisCase;
       const isPerfectRound = state.context.mistakesThisCase === 0 && !state.context.wasRescued && !state.context.usedUndoThisCase;
       if (isPerfectRound) {
@@ -306,7 +344,7 @@ export function App() {
       const pearl = currentCase.enarm_pearl ?? currentCase.perla_enarm;
       if (pearl) unlockPearl({ ...pearl, id: pearl.id || pearl.title, category: pearl.category || currentCase.theme_config?.toUpperCase() });
     } else if (!state.matches('reward')) {
-      rewardedCaseRef.current = null;
+      rewardedKeyRef.current = null;
     }
   }, [state, currentCase, dailyStreak, addXp, addCoins, earnFavors, registerCaseSolved, unlockPearl, showToast, playVictory]);
 
@@ -332,9 +370,10 @@ export function App() {
   useEffect(() => {
     const earned = unlockEarnedAchievements();
     if (earned.length === 0) return;
-    const line = pickDialog('logro');
+    // Name only: the mentor quote that followed it was cut off at three lines,
+    // and its generic praise read wrong on failure achievements.
     const extra = earned.length > 1 ? ` (+${earned.length - 1} más)` : '';
-    showToast(`${earned[0].nombre}${extra} · ${MENTOR_NAMES[line.quien]}: "${line.texto}"`, 'milestone');
+    showToast(`Logro desbloqueado: ${earned[0].nombre}${extra}`, 'milestone');
     triggerHaptic('criticalSuccess');
   }, [stats, caseProgress, unlockedPearls, favors, dailyStreak, achievements, unlockEarnedAchievements, showToast]);
 
@@ -369,6 +408,7 @@ export function App() {
       const caseData = loadedCases[0];
       setCurrentCase(caseData);
       setCaseQueue(loadedCases.slice(1));
+      setShiftPosition({ index: 1, total: loadedCases.length });
       const timeLimit = computeTimeLimit(caseData.card_stream.length, caseData.difficulty);
       timeLimitRef.current = timeLimit;
       // Shuffled per game (see utils/deckOrder.ts): authored order made the
@@ -402,6 +442,7 @@ export function App() {
       }
       setCurrentCase(caseData);
       setCaseQueue([]); // Clearing queue for resumed cases to avoid complexity
+      setShiftPosition({ index: 1, total: 1 });
 
       const timeLimit = computeTimeLimit(caseData.card_stream.length, caseData.difficulty);
       setTimeLeft(timeLimit);
@@ -448,6 +489,7 @@ export function App() {
       const caseData = loadedCases[0];
       setCurrentCase(caseData);
       setCaseQueue(loadedCases.slice(1));
+      setShiftPosition({ index: 1, total: loadedCases.length });
       const timeLimit = computeTimeLimit(caseData.card_stream.length, caseData.difficulty);
       timeLimitRef.current = timeLimit;
       pendingDeckRef.current = shuffleDeck(caseData.card_stream);
@@ -501,6 +543,10 @@ export function App() {
     if (ctx.feedbackHistory.length === before) return; // swipe was ignored (no card)
     const last = ctx.feedbackHistory[ctx.feedbackHistory.length - 1];
     updateSwipeResult(last.isCorrect);
+    if (last.isCorrect) {
+      const goalCoins = claimDailyGoal();
+      if (goalCoins > 0) showToast(`¡Meta diaria cumplida! +${goalCoins} cr.`, 'milestone');
+    }
     resolveSwipeEvents(ctx);
     // The card that was just swiped: currentCardIndex has already advanced.
     const swipedCard = ctx.deck[ctx.currentCardIndex - 1];
@@ -567,7 +613,7 @@ export function App() {
     setMentorExpression(isLethalMistake ? 'shocked' : 'angry');
     // The next swipe dismisses the note at once, so a long stay never blocks play.
     mentorTimerRef.current = window.setTimeout(clearMentor, readingTimeMs(last.feedback.length + last.cardText.length, isLethalMistake ? 6000 : 5000));
-  }, [isPaused, actorRef, send, updateSwipeResult, resolveSwipeEvents, playFeedback, playGacha, playImpact]);
+  }, [isPaused, actorRef, send, updateSwipeResult, claimDailyGoal, showToast, resolveSwipeEvents, playFeedback, playGacha, playImpact]);
 
   useEffect(() => () => {
     if (mentorTimerRef.current !== null) clearTimeout(mentorTimerRef.current);
@@ -617,6 +663,7 @@ export function App() {
     const nextCase = caseQueue[0];
     setCurrentCase(nextCase);
     setCaseQueue(caseQueue.slice(1));
+    setShiftPosition(p => ({ ...p, index: p.index + 1 }));
     const { timeMultiplier } = computeAdaptiveDifficulty(state.context.session.maxCombo);
     const timeLimit = Math.max(30, Math.round(computeTimeLimit(nextCase.card_stream.length, nextCase.difficulty) * timeMultiplier));
     setTimeLeft(timeLimit);
@@ -658,17 +705,17 @@ export function App() {
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="paper-sheet p-6 sm:p-10 short:p-5 short:sm:p-6 land:p-4 land:sm:p-4 max-w-md land:max-w-3xl w-full text-center shadow-xl relative bg-white my-auto shrink-0 land:grid land:grid-cols-2 land:gap-5 land:items-center">
             <div>
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 sm:w-40 h-6 sm:h-8 washi-tape -rotate-1 shadow-sm" />
-            <span className="text-xs font-bold text-slate-500 uppercase lettering block mt-3 sm:mt-4 land:mt-2 mb-1 sm:mb-2">EXPEDIENTE MÉDICO</span>
+            <span className="text-xs font-bold text-slate-500 uppercase lettering block mt-3 sm:mt-4 land:mt-2 mb-1 sm:mb-2">EXPEDIENTE MÉDICO{shiftPosition.total > 1 && ` · PACIENTE ${shiftPosition.index} DE ${shiftPosition.total}`}</span>
             <h2 className="text-3xl sm:text-5xl short:sm:text-4xl land:text-2xl land:sm:text-3xl font-black text-slate-800 lettering mb-3 sm:mb-4 land:mb-2 land:sm:mb-2 break-words">{currentCase.patient_intro.name}</h2>
             <div className="bg-slate-50 p-4 sm:p-6 short:p-3 short:sm:p-4 rounded-2xl mb-4 land:mb-0 border-2 border-dashed border-slate-100 italic lettering text-base sm:text-lg short:sm:text-base land:text-sm land:sm:text-sm">"{currentCase.patient_intro.arrival_scenario}"</div>
             </div>
             <div>
             {introLine && (
-              <div className="flex items-center gap-2.5 text-left bg-[#FEFAFF] border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8 short:mb-4 short:sm:mb-4 land:mb-3 land:sm:mb-3">
+              <div className="flex items-center gap-2.5 text-left bg-paper border border-lilac rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8 short:mb-4 short:sm:mb-4 land:mb-3 land:sm:mb-3">
                 <img
                   src={mentorSpriteUrl(introLine.quien, 'neutral') ?? undefined}
                   alt=""
-                  className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0 shadow-sm"
+                  className="w-11 h-11 rounded-full bg-white border-2 border-thistle object-cover flex-shrink-0 shadow-sm"
                 />
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
                   <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[introLine.quien]}: </span>
@@ -729,7 +776,7 @@ export function App() {
               <img
                 src={`${import.meta.env.BASE_URL}sprites/emblem.webp`}
                 alt="Dr. Swipe"
-                className="w-24 h-24 sm:w-28 sm:h-28 short:w-16 short:h-16 short:sm:w-16 short:sm:h-16 tiny:w-12 tiny:h-12 short:mb-0 land:mb-1 rounded-3xl short:rounded-2xl border-4 border-white shadow-md mb-2 object-cover bg-[#FEFAFF]"
+                className="w-24 h-24 sm:w-28 sm:h-28 short:w-16 short:h-16 short:sm:w-16 short:sm:h-16 tiny:w-12 tiny:h-12 short:mb-0 land:mb-1 rounded-3xl short:rounded-2xl border-4 border-white shadow-md mb-2 object-cover bg-paper"
               />
               <div className="flex flex-col items-center short:items-start land:items-center">
               <span className="text-xs font-black tracking-widest text-primary uppercase mb-1 short:mb-0 block lettering">NOTAS DE ESTUDIO</span>
@@ -737,24 +784,55 @@ export function App() {
               <div className="h-2 w-32 sm:w-48 washi-tape mx-auto mt-3 sm:mt-4 short:mt-1.5 short:sm:mt-1.5 short:w-28 short:mx-0 land:mx-auto rotate-1" />
               </div>
             </div>
-            <div className="max-w-xs flex items-center gap-2.5 text-left bg-white/80 border border-[#E7E2F0] rounded-2xl px-3.5 py-2.5 short:py-1.5 mb-4 sm:mb-5 short:mb-3 short:sm:mb-3 tiny:mb-2 land:mb-0 shadow-sm">
+            <div className="max-w-xs flex items-center gap-2.5 text-left bg-white/80 border border-lilac rounded-2xl px-3.5 py-2.5 short:py-1.5 mb-4 sm:mb-5 short:mb-3 short:sm:mb-3 tiny:mb-2 land:mb-0 shadow-sm">
               <img
                 src={mentorSpriteUrl(menuGreeting.quien, 'neutral') ?? undefined}
                 alt=""
-                className="w-11 h-11 tiny:w-9 tiny:h-9 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0"
+                className="w-11 h-11 tiny:w-9 tiny:h-9 rounded-full bg-white border-2 border-thistle object-cover flex-shrink-0"
               />
-              <p className="text-xs sm:text-sm short:sm:text-xs tiny:text-[11px] text-slate-600 leading-relaxed short:leading-snug italic">
+              <p className="text-xs sm:text-sm short:sm:text-xs tiny:text-label text-slate-600 leading-relaxed short:leading-snug italic">
                 <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[menuGreeting.quien]}: </span>
                 {menuGreeting.texto}
               </p>
             </div>
-            {dailyStreak > 0 && (() => {
+            {(stats.total_sessions > 0 || dailyStreak > 0) && (() => {
               const playedToday = lastPlayedDate === new Date().toISOString().slice(0, 10);
               return (
-                <div className={`flex items-center gap-2 px-4 sm:px-6 py-2 rounded-2xl mb-5 sm:mb-6 short:mb-3 short:sm:mb-3 land:mt-3 land:mb-0 short:py-1.5 shadow-sm font-bold lettering uppercase text-xs ${
-                  playedToday ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-600 animate-pulse'
-                }`}>
-                  Racha: {dailyStreak} Días{!playedToday && ' — ¡juega hoy para no perderla!'}
+                <div className="flex flex-wrap items-center justify-center gap-2 mb-5 sm:mb-6 short:mb-3 short:sm:mb-3 land:mt-3 land:mb-0">
+                  {/* The rank used to live only inside the Diario (E1). */}
+                  <button
+                    type="button"
+                    onClick={() => setShowStats(true)}
+                    className="px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs bg-white border border-lilac text-slate-600 hover:border-primary/40 cursor-pointer"
+                    aria-label={`Rango actual: ${rankFor(stats.xp).label}. Abrir el diario`}
+                  >
+                    {rankFor(stats.xp).label}
+                  </button>
+                  {(() => {
+                    // Daily goal (E2): a reason to come back besides the streak.
+                    const goal = currentDailyGoal(dailyGoal);
+                    const done = goal.correct >= DAILY_GOAL_CORRECT;
+                    return (
+                      <div
+                        className={`px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs flex items-center gap-2 ${done ? 'bg-success-100 text-success-700' : 'bg-white border border-lilac text-slate-600'}`}
+                        aria-label={`Meta diaria: ${Math.min(goal.correct, DAILY_GOAL_CORRECT)} de ${DAILY_GOAL_CORRECT} aciertos${done ? ', cumplida' : `, premio ${DAILY_GOAL_REWARD} créditos`}`}
+                      >
+                        <span>Meta {done ? 'cumplida' : `${Math.min(goal.correct, DAILY_GOAL_CORRECT)}/${DAILY_GOAL_CORRECT}`}</span>
+                        {!done && (
+                          <span className="w-10 h-1.5 bg-slate-200 rounded-full overflow-hidden" aria-hidden="true">
+                            <span className="block h-full bg-primary rounded-full" style={{ width: `${(goal.correct / DAILY_GOAL_CORRECT) * 100}%` }} />
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
+                  {dailyStreak > 0 && (
+                    <div className={`px-3 sm:px-4 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs ${
+                      playedToday ? 'bg-gold-100 text-gold-700' : 'bg-danger-100 text-danger-600 animate-pulse'
+                    }`}>
+                      Racha: {dailyStreak} {dailyStreak === 1 ? 'día' : 'días'}{!playedToday && ' — ¡juega hoy para no perderla!'}
+                    </div>
+                  )}
                 </div>
               );
             })()}
@@ -777,7 +855,7 @@ export function App() {
                   <button
                     key={spec.id}
                     onClick={() => setSelectedSpecialty(spec.id)}
-                    className={`px-3.5 py-1.5 short:px-3 short:py-1 tiny:py-0.5 tiny:text-[11px] rounded-full text-xs font-black tracking-wider uppercase transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
+                    className={`px-3.5 py-1.5 short:px-3 short:py-1 tiny:py-0.5 tiny:text-label rounded-full text-xs font-black tracking-wider uppercase transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
                       selectedSpecialty === spec.id
                         ? 'bg-primary border-primary text-white shadow-sm'
                         : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
@@ -787,7 +865,7 @@ export function App() {
                   </button>
                 ))}
               </div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1.5 short:mb-1 tiny:sr-only">Otras áreas agrupadas</span>
+              <span className="text-micro font-bold text-slate-400 uppercase tracking-widest block mb-1.5 short:mb-1 tiny:sr-only">Otras áreas agrupadas</span>
               <div className="flex flex-wrap justify-center gap-1.5">
                 {[
                   { id: 'inf_neur', label: 'Infecto · Neuro' },
@@ -797,7 +875,7 @@ export function App() {
                   <button
                     key={spec.id}
                     onClick={() => setSelectedSpecialty(spec.id)}
-                    className={`px-3 py-1 short:py-0.5 tiny:px-2 tiny:text-[10px] rounded-full text-[11px] font-bold tracking-wide transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
+                    className={`px-3 py-1 short:py-0.5 tiny:px-2 tiny:text-micro rounded-full text-label font-bold tracking-wide transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
                       selectedSpecialty === spec.id
                         ? 'bg-primary border-primary text-white shadow-sm'
                         : 'bg-white/80 border-slate-200 text-slate-600 hover:border-slate-300'
@@ -816,20 +894,20 @@ export function App() {
                 </button>
               </div>
 
-              <button onClick={() => startNewCase(true, selectedSpecialty, false)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-emerald-700 !border-emerald-600 shadow-emerald-200">
+              <button onClick={() => startNewCase(true, selectedSpecialty, false)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-success-700 !border-success-600 shadow-success-200">
                  {isLoadingCase ? 'PREPARANDO...' : 'MODO ESTUDIO'}
-                 <div className="absolute -top-3 right-0 sm:-right-4 bg-amber-400 text-slate-900 font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">SIN DAÑO</div>
+                 <div className="absolute -top-3 right-0 sm:-right-4 bg-gold-400 text-slate-900 font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">SIN DAÑO</div>
               </button>
 
               {/* Modo Simulacro ENARM */}
-              <button onClick={() => startNewCase(false, selectedSpecialty, true)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-indigo-700 !border-indigo-600 shadow-indigo-200 transition-all">
+              <button onClick={() => startNewCase(false, selectedSpecialty, true)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-study-700 !border-study-600 shadow-study-200 transition-all">
                  {isLoadingCase ? 'PREPARANDO...' : 'SIMULACRO ENARM'}
-                 <div className="absolute -top-3 right-0 sm:-right-4 bg-indigo-500 text-white font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">EXAMEN</div>
+                 <div className="absolute -top-3 right-0 sm:-right-4 bg-study-500 text-white font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">EXAMEN</div>
               </button>
 
               {/* Repasar Errores Button */}
               {Object.values(caseProgress).some(p => p.nextReviewDate <= Date.now()) && (
-                <button onClick={() => startMistakesRepass()} disabled={isLoadingCase} className="marker-btn py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-rose-600 !border-rose-500 shadow-rose-200">
+                <button onClick={() => startMistakesRepass()} disabled={isLoadingCase} className="marker-btn py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-danger-600 !border-danger-500 shadow-danger-200">
                    REPASO PENDIENTE
                 </button>
               )}
@@ -848,7 +926,7 @@ export function App() {
                 <button onClick={() => setShowSettings(true)} className="text-sm font-bold text-slate-500 hover:text-primary transition-colors uppercase lettering tracking-widest cursor-pointer px-3 py-2 short:py-1.5 tiny:py-1 land:py-1 rounded-lg hover:bg-slate-100">Ajustes</button>
               </div>
             </div>
-            <p className="max-w-xs text-center text-xs short:text-[10px] text-slate-500 leading-snug mt-4 short:mt-2 tiny:mt-1 land:mt-1 px-4">
+            <p className="max-w-xs text-center text-xs short:text-micro text-slate-500 leading-snug mt-4 short:mt-2 tiny:mt-1 land:mt-1 px-4">
               {DISCLAIMER}
             </p>
             </div>
@@ -857,7 +935,7 @@ export function App() {
         );
       case state.matches('triage'):
         return (
-          <div className="flex flex-col items-center justify-center w-full max-w-sm gap-2 sm:gap-4 px-2 sm:px-4 h-full pt-1 pb-1 sm:pb-3">
+          <div className="flex flex-col items-center justify-center w-full max-w-sm md:max-w-md gap-2 sm:gap-4 px-2 sm:px-4 h-full pt-1 pb-1 sm:pb-3">
             <div className="relative w-full h-full flex flex-col items-center">
               {/* Mistake notes sit over the card header (subject and number),
                   never over the card text or the action buttons. */}
@@ -881,7 +959,7 @@ export function App() {
                     animate={{ opacity: [0, 1, 1, 0], y: -36, scale: 1 }}
                     transition={{ duration: 0.8, ease: 'easeOut', times: [0, 0.15, 0.6, 1] }}
                     onAnimationComplete={() => setPointsPop(p => (p?.id === pointsPop.id ? null : p))}
-                    className="absolute top-1/3 left-1/2 -translate-x-1/2 z-avatar pointer-events-none text-2xl font-black lettering text-primary tabular-nums bg-white/95 px-3 py-0.5 rounded-full shadow-md border border-[#CBC0D3]"
+                    className="absolute top-1/3 left-1/2 -translate-x-1/2 z-avatar pointer-events-none text-2xl font-black lettering text-primary tabular-nums bg-white/95 px-3 py-0.5 rounded-full shadow-md border border-thistle"
                   >
                     {pointsPop.value > 0 ? `+${pointsPop.value}` : pointsPop.value}
                   </motion.span>
@@ -892,7 +970,7 @@ export function App() {
               <div className="relative z-0 isolate w-full h-full flex flex-col items-center">
               {/* Locked under overlays too: the event sheet pauses the clock but
                   left the card draggable, so cards could be decided off the clock. */}
-              <SwipeDeck cards={state.context.deck} currentIndex={state.context.currentCardIndex} onSwipe={handleSwipe} isLocked={isLoadingCase || isPaused || hitStop || isOverlayActive} lifelineActive={state.context.lifelineActive} canUseLifeline={stats.coins >= LIFELINE_COST && !state.context.lifelineActive && !state.context.isEnarmMode} onUseLifeline={handleLifeline} revealLethalDirection={state.context.isSandiaMode} undo={{ onUndo: handleUndo, disabled: !canUndo || (state.context.undoCharges === 0 && stats.coins < UNDO_COST) || state.context.isEnarmMode, charges: state.context.isEnarmMode ? 0 : state.context.undoCharges, cost: UNDO_COST }} />
+              <SwipeDeck cards={state.context.deck} currentIndex={state.context.currentCardIndex} onSwipe={handleSwipe} isLocked={isLoadingCase || isPaused || hitStop || isOverlayActive} lifelineActive={state.context.lifelineActive} canUseLifeline={stats.coins >= LIFELINE_COST && !state.context.lifelineActive && !state.context.isEnarmMode} onUseLifeline={handleLifeline} revealLethalDirection={state.context.isSandiaMode} undo={{ onUndo: handleUndo, disabled: !canUndo || (state.context.undoCharges === 0 && stats.coins < UNDO_COST) || state.context.isEnarmMode, charges: state.context.isEnarmMode ? 0 : state.context.undoCharges, cost: UNDO_COST }} patientLabel={currentCase?.patient_intro.name} themeId={activeCardTheme} />
               </div>
             </div>
           </div>
@@ -930,6 +1008,8 @@ export function App() {
             perfectBonus={calculatePerfectRoundBonus(state.context.deck.length, state.context.difficulty)}
             pearl={currentCase?.enarm_pearl ?? currentCase?.perla_enarm}
             feedbackHistoryCount={state.context.feedbackHistory.length}
+            favorsGained={favorsForCase(computeSuccessOutcome(state.context.wasRescued, state.context.mistakesThisCase), state.context.mistakesThisCase)}
+            continueLabel={caseQueue.length > 0 ? `SIGUIENTE PACIENTE (${shiftPosition.index + 1}/${shiftPosition.total})` : 'CERRAR GUARDIA'}
             onViewRetro={() => setShowRetro(true)}
             onContinue={() => {
               if (caseQueue.length > 0) handleCaseTransition();
@@ -941,6 +1021,7 @@ export function App() {
         return (
           <PerformanceReview
             metrics={computeSessionMetrics(state.context.session, shiftPayout)}
+            specialties={isEnarmModeActive ? specialtyBreakdown(state.context.session) : undefined}
             mode="victory"
             onClose={() => send({ type: 'RESTART' })}
           />
@@ -948,20 +1029,20 @@ export function App() {
       case state.matches('ghosted'):
         return scrollPanel(
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="paper-sheet p-6 sm:p-10 max-w-md w-full text-center shadow-xl relative mx-4">
-            <div className="absolute top-0 left-0 w-full h-2 bg-rose-400" />
-            <div className="w-16 sm:w-20 h-16 sm:h-20 mx-auto mb-4 sm:mb-6 mt-3 sm:mt-4 rounded-3xl bg-rose-100 flex items-center justify-center text-rose-600 shadow-inner">
+            <div className="absolute top-0 left-0 w-full h-2 bg-danger-400" />
+            <div className="w-16 sm:w-20 h-16 sm:h-20 mx-auto mb-4 sm:mb-6 mt-3 sm:mt-4 rounded-3xl bg-danger-100 flex items-center justify-center text-danger-600 shadow-inner">
               <AlertCircle className="w-10 sm:w-12 h-10 sm:h-12" aria-hidden="true" />
             </div>
-            <span className="lettering text-rose-500 font-bold block mb-2 text-xs uppercase">Paciente Inestable</span>
+            <span className="lettering text-danger-500 font-bold block mb-2 text-xs uppercase">Paciente Inestable</span>
             <h2 className="text-4xl sm:text-5xl font-black text-slate-800 mb-3 sm:mb-4 lettering">Error Crítico</h2>
-            <div className="bg-rose-50 p-4 sm:p-6 rounded-2xl mb-4 border-2 border-dashed border-rose-100 italic lettering text-base sm:text-lg">
+            <div className="bg-danger-50 p-4 sm:p-6 rounded-2xl mb-4 border-2 border-dashed border-danger-100 italic lettering text-base sm:text-lg">
               "{state.context.fatalError || 'El paciente sufrió una complicación letal.'}"
             </div>
-            <div className="flex items-center gap-2.5 text-left bg-[#FEFAFF] border border-[#EFD3D7] rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8">
+            <div className="flex items-center gap-2.5 text-left bg-paper border border-blush rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8">
               <img
                 src={mentorSpriteUrl(ghostedLine.quien, 'shocked') ?? undefined}
                 alt=""
-                className="w-11 h-11 rounded-full bg-white border-2 border-[#EFD3D7] object-cover flex-shrink-0 shadow-sm"
+                className="w-11 h-11 rounded-full bg-white border-2 border-blush object-cover flex-shrink-0 shadow-sm"
               />
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
                 <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[ghostedLine.quien]}: </span>
@@ -980,7 +1061,7 @@ export function App() {
                       showToast(`${MENTOR_NAMES.navarro}: "${pickDialog('adjunto_revive').texto}"`, 'milestone');
                     }
                   }}
-                  className="marker-btn w-full py-4 sm:py-5 text-base sm:text-xl !bg-emerald-600 hover:!bg-emerald-800 !border-emerald-600 shadow-emerald-200"
+                  className="marker-btn w-full py-4 sm:py-5 text-base sm:text-xl !bg-success-600 hover:!bg-success-800 !border-success-600 shadow-success-200"
                 >
                   LLAMAR AL ADJUNTO ({REVIVE_FAVOR_COST} Favores de {favors})
                 </button>
@@ -991,7 +1072,7 @@ export function App() {
                 </div>
               )}
               <button onClick={() => send({ type: 'VIEW_DEBRIEF' })} className="marker-btn w-full py-4 sm:py-5 text-base sm:text-xl !bg-slate-700">VER NOTAS</button>
-              <button onClick={() => send({ type: 'RESTART' })} className="text-xs font-bold text-slate-500 hover:text-rose-500 uppercase tracking-widest py-2 transition-all lettering">— Nueva Guardia —</button>
+              <button onClick={() => send({ type: 'RESTART' })} className="text-xs font-bold text-slate-500 hover:text-danger-500 uppercase tracking-widest py-2 transition-all lettering">— Nueva Guardia —</button>
             </div>
           </motion.div>
         );
@@ -999,7 +1080,7 @@ export function App() {
         return scrollPanel(
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="paper-sheet p-6 sm:p-10 max-w-md w-full text-left shadow-xl relative mx-4">
             <div className="mb-4 sm:mb-6">
-              <span className="bg-rose-500 text-white px-3 sm:px-4 py-1 rounded-lg lettering text-sm sm:text-base shadow-sm rotate-[-2deg] inline-block">
+              <span className="bg-danger-500 text-white px-3 sm:px-4 py-1 rounded-lg lettering text-sm sm:text-base shadow-sm rotate-[-2deg] inline-block">
                 PERLA ENARM DE REPASO
               </span>
             </div>
@@ -1008,13 +1089,28 @@ export function App() {
                 {state.context.debriefData.title}
               </h3>
             )}
-            <div className="bg-rose-50 p-4 sm:p-6 rounded-2xl mb-4 sm:mb-6 border-2 border-dashed border-rose-100 lettering text-xs leading-relaxed text-slate-700">
+            <div className="bg-danger-50 p-4 sm:p-6 rounded-2xl mb-4 sm:mb-6 border-2 border-dashed border-danger-100 lettering text-xs leading-relaxed text-slate-700">
               {state.context.debriefData?.text || "Revisa las cartas de tu consulta para repasar los conceptos clave."}
             </div>
             {state.context.debriefData?.gpc && (
               <p className="text-xs font-bold text-slate-500 uppercase mb-3 sm:mb-4 lettering">
                 GPC: {state.context.debriefData.gpc}
               </p>
+            )}
+            {/* A failed ENARM simulation ends here, not on the shift summary:
+                it still reports the grade per specialty (E5). */}
+            {isEnarmModeActive && state.context.session.caseResults.length > 0 && (
+              <div className="bg-slate-50 rounded-2xl border border-slate-100 p-4 mb-4">
+                <span className="text-xs font-black uppercase tracking-[0.2em] text-slate-500 block mb-2">Simulacro ENARM · por especialidad</span>
+                <ul className="flex flex-col gap-1.5">
+                  {specialtyBreakdown(state.context.session).map(row => (
+                    <li key={row.specialty} className="flex items-center gap-2 text-sm">
+                      <span className="font-bold text-slate-700 flex-1 min-w-0 truncate">{SPECIALTY_LABELS[row.specialty]}</span>
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">{Math.round(row.precision * 100)}% · {row.failed > 0 ? 'perdido' : 'estable'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
             {state.context.feedbackHistory.length > 0 && (
               <button onClick={() => setShowRetro(true)} className="marker-btn w-full py-3 sm:py-4 text-sm sm:text-base !bg-slate-700 mb-3 sm:mb-4">VER REPASO DE CARTAS</button>
@@ -1091,15 +1187,15 @@ export function App() {
               initial={{ opacity: 0, scale: 0.9, y: 40 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 40 }}
-              className="paper-sheet p-8 max-w-sm w-full text-left shadow-2xl relative overflow-hidden bg-white"
+              className="paper-sheet p-8 max-w-sm w-full text-left shadow-2xl relative overflow-x-hidden overflow-y-auto max-h-full bg-white"
             >
               <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 washi-tape -rotate-1 shadow-sm border-x-2 border-white/40 z-20" />
               
               <div className="flex justify-between items-center mb-6 pt-4">
                 <span className="text-xs font-black tracking-[0.3em] text-primary/60 uppercase lettering">AJUSTES</span>
                 <button
-                  onClick={() => setShowSettings(false)}
-                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-50 border-2 border-white shadow-sm text-slate-500 hover:text-rose-400 cursor-pointer"
+                  onClick={() => { setShowSettings(false); setBackupMessage(null); }}
+                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-50 border-2 border-white shadow-sm text-slate-500 hover:text-danger-400 cursor-pointer"
                   aria-label="Cerrar"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
@@ -1145,10 +1241,49 @@ export function App() {
                 >
                   VER TUTORIAL
                 </button>
+
+                {/* Backup (F1): progress only lives on this device. */}
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                  <span className="text-xs font-black text-slate-700 uppercase tracking-wider block">Respaldo del progreso</span>
+                  <span className="text-xs text-slate-500 block mb-3">Guárdalo en un archivo para pasarlo a otro teléfono o recuperarlo si borras los datos.</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { if (!exportProgress()) setBackupMessage('Aún no hay progreso que guardar.'); }}
+                      className="flex-1 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-label font-black uppercase tracking-wider text-slate-600 hover:border-primary cursor-pointer"
+                    >
+                      Guardar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => backupInputRef.current?.click()}
+                      className="flex-1 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-label font-black uppercase tracking-wider text-slate-600 hover:border-primary cursor-pointer"
+                    >
+                      Cargar
+                    </button>
+                    <input
+                      ref={backupInputRef}
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      aria-label="Archivo de respaldo"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        if (!window.confirm('Cargar el respaldo reemplaza el progreso de este dispositivo. ¿Continuar?')) return;
+                        const result = importProgress(await file.text());
+                        if (result.ok) window.location.reload();
+                        else setBackupMessage(result.error);
+                      }}
+                    />
+                  </div>
+                  {backupMessage && <p role="alert" className="mt-2 text-xs font-bold text-danger-600">{backupMessage}</p>}
+                </div>
               </div>
 
               <p className="text-xs text-slate-500 leading-snug mb-4">
-                {DISCLAIMER} Tu progreso se guarda únicamente en este dispositivo. Tipografías cargadas desde Google Fonts.{monitoringEnabled && ' Si la app falla, envía un reporte técnico sin datos personales para corregirlo.'} Versión {__APP_VERSION__}.
+                {DISCLAIMER} Tu progreso se guarda únicamente en este dispositivo. Las tipografías vienen incluidas en la app; no se piden a servidores externos.{monitoringEnabled && ' Si la app falla, envía un reporte técnico sin datos personales para corregirlo.'} Versión {__APP_VERSION__}.
               </p>
 
               <button

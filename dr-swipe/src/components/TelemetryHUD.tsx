@@ -44,9 +44,9 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = React.memo(({
 
   // Difficulty badge colors and labels
   const difficultyConfig = {
-    standard: { label: 'Normal', bgClass: 'bg-emerald-100', textClass: 'text-emerald-700', borderClass: 'border-emerald-200' },
-    hard: { label: 'Difícil', bgClass: 'bg-amber-100', textClass: 'text-amber-700', borderClass: 'border-amber-200' },
-    extreme: { label: 'Extremo', bgClass: 'bg-rose-100', textClass: 'text-rose-700', borderClass: 'border-rose-200' },
+    standard: { label: 'Normal', bgClass: 'bg-success-100', textClass: 'text-success-700', borderClass: 'border-success-200' },
+    hard: { label: 'Difícil', bgClass: 'bg-gold-100', textClass: 'text-gold-700', borderClass: 'border-gold-200' },
+    extreme: { label: 'Extremo', bgClass: 'bg-danger-100', textClass: 'text-danger-700', borderClass: 'border-danger-200' },
   };
   const diffConfig = difficultyConfig[difficulty as keyof typeof difficultyConfig] || difficultyConfig.standard;
 
@@ -80,13 +80,13 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = React.memo(({
             className="text-lg font-bold text-slate-700 leading-none lettering tabular-nums"
           >
             {coins}
-            <span title="Favores del Adjunto" className="ml-1.5 inline-flex items-center gap-0.5 text-xs font-black text-emerald-600"><Handshake className="w-3.5 h-3.5" aria-hidden="true" />{favors}</span>
+            <span title="Favores del Adjunto" className="ml-1.5 inline-flex items-center gap-0.5 text-xs font-black text-success-600"><Handshake className="w-3.5 h-3.5" aria-hidden="true" />{favors}</span>
           </motion.span>
         </div>
         <div className="flex flex-col gap-0.5 flex-1 min-w-[64px] max-w-[110px]">
           <span className="text-xs font-black tracking-wide text-primary uppercase leading-none lettering">Salud Px</span>
           <div className={`h-2 w-full bg-slate-100 rounded-full overflow-hidden border shadow-inner transition-colors ${
-            tookDamage ? 'border-rose-400 ring-2 ring-rose-300/60' : 'border-slate-200'
+            tookDamage ? 'border-danger-400 ring-2 ring-danger-300/60' : 'border-slate-200'
           }`}>
             {/* framer animates width and colour; a CSS transition on the same
                 properties fought it. */}
@@ -109,7 +109,7 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = React.memo(({
                   key={i}
                   aria-hidden="true"
                   animate={active ? { opacity: 1, scale: 1 } : { opacity: 0.45, scale: 0.88 }}
-                  className="w-4 h-4 rounded-full overflow-hidden bg-white border border-[#CBC0D3] flex-shrink-0 shadow-sm"
+                  className="w-4 h-4 rounded-full overflow-hidden bg-white border border-thistle flex-shrink-0 shadow-sm"
                 >
                   <img
                     src={internSpriteUrl(active ? 'active' : 'tired')}
@@ -124,10 +124,10 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = React.memo(({
         {state !== 'boss_fight' && (
           <div className="flex items-center gap-2 ml-auto">
             <div className="flex flex-col items-end gap-0.5">
-              <span className="text-xs font-black tracking-wide text-rose-400 uppercase leading-none lettering">Tiempo</span>
+              <span className="text-xs font-black tracking-wide text-danger-400 uppercase leading-none lettering">Tiempo</span>
               <span
                 className={`text-lg font-bold leading-none lettering tabular-nums ${
-                  timeLeft <= 10 ? 'text-rose-500 animate-pulse' : 'text-slate-600'
+                  timeLeft <= 10 ? 'text-danger-500 animate-pulse' : 'text-slate-600'
                 }`}
               >
                 {timeLeft}s
@@ -135,7 +135,7 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = React.memo(({
             </div>
             <button
               onClick={onPause}
-              className="w-11 h-11 flex items-center justify-center bg-white/80 hover:bg-rose-50 border border-slate-200 rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center bg-white/80 hover:bg-danger-50 border border-slate-200 rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer"
               aria-label="Pausar juego"
             >
               <Pause className="w-4 h-4" fill="currentColor" aria-hidden="true" />
@@ -158,8 +158,8 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = React.memo(({
               const tier = combo >= 12 ? 'rose' : combo >= 5 ? 'amber' : 'slate';
               const tierClass = {
                 slate: 'bg-slate-100 text-slate-600 border-slate-200',
-                amber: 'bg-amber-100 text-amber-700 border-amber-200',
-                rose: 'bg-rose-100 text-rose-600 border-rose-300',
+                amber: 'bg-gold-100 text-gold-700 border-gold-200',
+                rose: 'bg-danger-100 text-danger-600 border-danger-300',
               }[tier];
               const scale = tier === 'rose' ? 1.2 : tier === 'amber' ? 1.1 : 1;
               return (
@@ -229,18 +229,19 @@ const VitalsMonitor: React.FC<{ vitals: TelemetryHUDProps['lastVitals'] }> = ({ 
   if (!vitals) return (
     <div className={`${shell} text-slate-500`}>
       <span className="text-xs font-black uppercase tracking-widest">Telemetría</span>
-      <div className="flex-1 h-1 bg-slate-200/70 rounded-full" />
+      {/* An empty bar read as a broken monitor (B7): say what fills it. */}
+      <span className="text-xs italic text-slate-400 truncate">sin lectura todavía</span>
     </div>
   );
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'critical': return 'text-rose-500';
-      case 'alert': return 'text-amber-600';
-      default: return 'text-emerald-600';
+      case 'critical': return 'text-danger-500';
+      case 'alert': return 'text-gold-600';
+      default: return 'text-success-600';
     }
   };
-  const dotColor = vitals.status === 'critical' ? 'bg-rose-500' : vitals.status === 'alert' ? 'bg-amber-500' : 'bg-emerald-500';
+  const dotColor = vitals.status === 'critical' ? 'bg-danger-500' : vitals.status === 'alert' ? 'bg-gold-500' : 'bg-success-500';
   const color = getStatusColor(vitals.status);
   return (
     <div className={shell}>
@@ -265,7 +266,7 @@ const VitalsMonitor: React.FC<{ vitals: TelemetryHUDProps['lastVitals'] }> = ({ 
           <polyline
             fill="none"
             strokeWidth="1.5"
-            className={vitals.status === 'critical' ? 'stroke-rose-400' : vitals.status === 'alert' ? 'stroke-amber-400' : 'stroke-emerald-400'}
+            className={vitals.status === 'critical' ? 'stroke-danger-400' : vitals.status === 'alert' ? 'stroke-gold-400' : 'stroke-success-400'}
             points="0,12 14,12 18,10 22,12 26,12 28,15 31,2 34,17 37,12 46,12 50,9 54,12 60,12 74,12 78,10 82,12 86,12 88,15 91,2 94,17 97,12 106,12 110,9 114,12 120,12"
           />
         </motion.svg>

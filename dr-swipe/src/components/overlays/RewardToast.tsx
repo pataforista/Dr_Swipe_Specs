@@ -3,9 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Coins, Trophy, TriangleAlert } from 'lucide-react';
 
 const TOAST_STYLE = {
-  milestone: { className: 'bg-amber-50 border-secondary text-amber-900', Icon: Trophy },
-  alert: { className: 'bg-rose-50 border-rose-200 text-rose-700', Icon: TriangleAlert },
-  coins: { className: 'bg-white border-emerald-100 text-primary', Icon: Coins },
+  milestone: { className: 'bg-gold-50 border-secondary text-gold-900', Icon: Trophy },
+  alert: { className: 'bg-danger-50 border-danger-200 text-danger-700', Icon: TriangleAlert },
+  coins: { className: 'bg-white border-success-100 text-primary', Icon: Coins },
 } as const;
 
 interface RewardToastProps {

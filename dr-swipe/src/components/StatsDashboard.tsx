@@ -3,25 +3,9 @@ import { motion } from 'framer-motion';
 import { X, Trophy, FileCheck, TrendingUp, AlertCircle, Target, type LucideIcon } from 'lucide-react';
 import { useCodexStore } from '../store/useCodexStore';
 import { internSpriteUrl } from '../utils/dialogEngine';
+import { rankFor, nextRank, rankProgress } from '../utils/rankEngine';
 interface StatsDashboardProps {
   onClose: () => void;
-}
-
-const RANK_THRESHOLDS = [
-  { min: 0, label: 'ESTUDIANTE MÉDICO' },
-  { min: 500, label: 'INTERNO DE GUARDIA' },
-  { min: 2000, label: 'MÉDICO RESIDENTE' },
-  { min: 5000, label: 'ESPECIALISTA' },
-  { min: 10000, label: 'JEFE DE ENSEÑANZA' },
-  { min: 25000, label: 'DIRECTOR MÉDICO' },
-];
-
-function getRank(xp: number) {
-  let rank = RANK_THRESHOLDS[0].label;
-  for (const t of RANK_THRESHOLDS) {
-    if (xp >= t.min) rank = t.label;
-  }
-  return rank;
 }
 
 export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
@@ -32,11 +16,9 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
     ? Math.round((stats.correct_swipes / totalSwipes) * 100)
     : 0;
 
-  const rank = getRank(stats.xp);
-  const nextThreshold = RANK_THRESHOLDS.find(t => t.min > stats.xp);
-  const xpProgress = nextThreshold
-    ? Math.min(100, Math.round((stats.xp / nextThreshold.min) * 100))
-    : 100;
+  const rank = rankFor(stats.xp).label;
+  const nextThreshold = nextRank(stats.xp);
+  const xpProgress = rankProgress(stats.xp);
 
   return (
     <motion.div
@@ -54,14 +36,14 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
       {/* Header */}
       <div className="flex justify-between items-center mb-6 sm:mb-8 pt-4 sm:pt-6 relative z-10 gap-2">
         <div className="flex flex-col gap-1 min-w-0">
-          <span className="text-xs sm:text-[12px] font-black tracking-[0.3em] sm:tracking-[0.4em] text-primary/60 uppercase lettering">
+          <span className="text-xs sm:text-caption font-black tracking-[0.3em] sm:tracking-[0.4em] text-primary/60 uppercase lettering">
             LIBRETA DE LOGROS
           </span>
           <div className="h-1 w-20 sm:w-24 bg-cyan-100 rounded-full" />
         </div>
         <button
           onClick={onClose}
-          className="w-10 sm:w-12 h-10 sm:h-12 flex items-center justify-center rounded-2xl bg-slate-50 border-2 border-white shadow-sm text-slate-500 hover:text-rose-400 transition-colors flex-shrink-0"
+          className="w-10 sm:w-12 h-10 sm:h-12 flex items-center justify-center rounded-2xl bg-slate-50 border-2 border-white shadow-sm text-slate-500 hover:text-danger-400 transition-colors flex-shrink-0"
           aria-label="Cerrar"
         >
           <X className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
@@ -70,7 +52,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
 
       {/* Rank badge */}
       <div className="flex items-center gap-4 sm:gap-5 mb-5 sm:mb-7 p-4 sm:p-6 bg-slate-50 rounded-[1.8rem] sm:rounded-[2.2rem] border-2 border-white shadow-inner relative overflow-hidden">
-        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-[#CBC0D3] overflow-hidden shadow-sm flex-shrink-0">
+        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-thistle overflow-hidden shadow-sm flex-shrink-0">
           <img
             src={internSpriteUrl('active')}
             alt=""
@@ -80,7 +62,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
         <div className="relative z-10 min-w-0 flex-1">
           <span className="text-xs font-black text-slate-500 uppercase tracking-[0.22em] block mb-1 lettering">RANGO ACTUAL</span>
           <span className="text-base sm:text-xl font-bold text-slate-800 lettering tracking-tight break-words block">{rank}</span>
-          <span className="text-[11px] font-bold text-slate-500 mt-0.5 block">
+          <span className="text-label font-bold text-slate-500 mt-0.5 block">
             {stats.total_sessions} {stats.total_sessions === 1 ? 'guardia jugada' : 'guardias jugadas'}
           </span>
         </div>
@@ -129,8 +111,8 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
             animate={{ width: `${accuracy}%` }}
             transition={{ duration: 2, delay: 0.5, type: 'spring' }}
             className={`h-full rounded-full ${
-              accuracy >= 80 ? 'bg-emerald-400' :
-              accuracy >= 60 ? 'bg-amber-400' : 'bg-rose-400'
+              accuracy >= 80 ? 'bg-success-400' :
+              accuracy >= 60 ? 'bg-gold-400' : 'bg-danger-400'
             }`}
           />
         </div>
@@ -157,7 +139,7 @@ const StatCard: React.FC<{
       </div>
       <div className="flex items-baseline gap-1.5 relative z-10">
         <span className={`text-2xl sm:text-3xl font-bold lettering tracking-tighter ${
-          color === 'primary' ? 'text-primary' : color === 'secondary' ? 'text-secondary' : 'text-rose-500'
+          color === 'primary' ? 'text-primary' : color === 'secondary' ? 'text-secondary' : 'text-danger-500'
         }`}>{value.toLocaleString()}</span>
       </div>
     </div>

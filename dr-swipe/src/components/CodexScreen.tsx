@@ -1,19 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { X, Award } from 'lucide-react';
+import { X, Award, Check } from 'lucide-react';
 import { useCodexStore } from '../store/useCodexStore';
 import { ACHIEVEMENTS, buildAchievementSnapshot } from '../utils/achievementsEngine';
 import { getSpecialtyStats } from '../utils/codexStats';
+import { CARD_THEMES, DEFAULT_CARD_THEME } from '../utils/cosmetics';
 import { MENTOR_NAMES, mentorSpriteUrl, type CommentSigner, type MentorExpression } from '../utils/dialogEngine';
 
 interface CodexScreenProps {
   onClose: () => void;
 }
 
-type Tab = 'logros' | 'perlas' | 'especialidades';
+type Tab = 'logros' | 'perlas' | 'especialidades' | 'tienda';
 
 export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
-  const { stats, unlockedPearls = [], achievements = {}, counters, caseProgress, dailyStreak, favors } = useCodexStore();
+  const { stats, unlockedPearls = [], achievements = {}, counters, caseProgress, dailyStreak, favors, ownedCardThemes = [DEFAULT_CARD_THEME], activeCardTheme = DEFAULT_CARD_THEME, buyCardTheme, setCardTheme } = useCodexStore();
   const [tab, setTab] = useState<Tab>('logros');
 
   const current = buildAchievementSnapshot({
@@ -85,6 +86,7 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
     { id: 'logros', label: 'Logros', badge: `${unlockedCount}/${ACHIEVEMENTS.length}` },
     { id: 'perlas', label: 'Perlas', badge: unlockedPearls.length > 0 ? String(unlockedPearls.length) : undefined },
     { id: 'especialidades', label: 'Materias' },
+    { id: 'tienda', label: 'Tienda' },
   ];
 
   return (
@@ -97,12 +99,12 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
       <div className="absolute inset-0 pointer-events-none opacity-[0.03] medical-grid z-0" />
       <div className="flex justify-between items-center mb-3 pt-2 relative z-10 gap-2">
         <div className="flex flex-col gap-1 min-w-0">
-          <span className="text-xs sm:text-[12px] font-black tracking-[0.3em] text-primary/60 uppercase lettering">CÓDEX</span>
+          <span className="text-xs sm:text-caption font-black tracking-[0.3em] text-primary/60 uppercase lettering">CÓDEX</span>
           <div className="h-1 w-20 bg-cyan-100 rounded-full" />
         </div>
         <button
           onClick={onClose}
-          className="w-10 h-10 flex items-center justify-center rounded-2xl bg-slate-50 border-2 border-white shadow-sm text-slate-500 hover:text-rose-400 transition-colors flex-shrink-0"
+          className="w-10 h-10 flex items-center justify-center rounded-2xl bg-slate-50 border-2 border-white shadow-sm text-slate-500 hover:text-danger-400 transition-colors flex-shrink-0"
           aria-label="Cerrar"
         >
           <X className="w-5 h-5" aria-hidden="true" />
@@ -113,7 +115,7 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
         <img
           src={mentorSpriteUrl(mentorInsight.who, mentorInsight.expression) ?? undefined}
           alt=""
-          className="w-11 h-11 rounded-full bg-white border-2 border-[#CBC0D3] object-cover flex-shrink-0 shadow-sm"
+          className="w-11 h-11 rounded-full bg-white border-2 border-thistle object-cover flex-shrink-0 shadow-sm"
         />
         <div className="min-w-0 flex-1">
           <p className="text-xs text-slate-600 leading-relaxed">
@@ -124,7 +126,7 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
             <button
               type="button"
               onClick={() => setTab(mentorInsight.actionTab!)}
-              className="mt-1 text-[11px] font-black uppercase tracking-wider text-primary hover:underline cursor-pointer"
+              className="mt-1 text-label font-black uppercase tracking-wider text-primary hover:underline cursor-pointer"
             >
               {mentorInsight.actionLabel} →
             </button>
@@ -144,7 +146,7 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
             }`}
           >
             {t.label}
-            {t.badge && <span className="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full text-xs font-black leading-none">{t.badge}</span>}
+            {t.badge && <span className="bg-gold-100 text-gold-700 px-1.5 py-0.5 rounded-full text-xs font-black leading-none">{t.badge}</span>}
           </button>
         ))}
       </div>
@@ -160,9 +162,9 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.03 }}
-              className={`rounded-2xl p-3 border flex gap-3 items-start ${done ? 'bg-amber-50/60 border-amber-100' : 'bg-slate-50 border-slate-100'}`}
+              className={`rounded-2xl p-3 border flex gap-3 items-start ${done ? 'bg-gold-50/60 border-gold-100' : 'bg-slate-50 border-slate-100'}`}
             >
-              <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${done ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-500'}`}>
+              <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${done ? 'bg-gold-100 text-gold-700' : 'bg-slate-200 text-slate-500'}`}>
                 <Award className="w-4 h-4" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
@@ -202,6 +204,47 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
           </motion.div>
         )))}
 
+        {tab === 'tienda' && (
+          <>
+            <div className="flex justify-between items-center text-xs font-black uppercase tracking-wider text-slate-500 px-1">
+              <span>Fundas de carta</span>
+              <span className="text-secondary tabular-nums">{stats.coins.toLocaleString()} cr.</span>
+            </div>
+            {CARD_THEMES.map(theme => {
+              const owned = ownedCardThemes.includes(theme.id);
+              const active = activeCardTheme === theme.id;
+              const affordable = stats.coins >= theme.price;
+              return (
+                <div key={theme.id} className={`rounded-2xl p-3 border-2 flex items-center gap-3 ${active ? 'border-primary bg-primary/5' : 'border-slate-100 bg-slate-50'}`}>
+                  <div className={`w-10 h-12 rounded-lg border-4 bg-white flex-shrink-0 ${theme.frame}`}>
+                    <div className={`h-2.5 ${theme.strip} border-b ${theme.frame}`} />
+                    <div className={`mt-1.5 mx-1.5 h-1.5 rounded-full ${theme.swatch}`} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-sm font-black text-slate-800 leading-snug">{theme.name}</h4>
+                    <span className="text-xs font-bold text-slate-500">{theme.price === 0 ? 'Incluida' : owned ? 'Comprada' : `${theme.price.toLocaleString()} créditos`}</span>
+                  </div>
+                  {active ? (
+                    <span className="text-label font-black uppercase tracking-wider text-primary flex items-center gap-1"><Check className="w-4 h-4" aria-hidden="true" />En uso</span>
+                  ) : owned ? (
+                    <button type="button" onClick={() => setCardTheme(theme.id)} className="px-3 py-2 rounded-xl text-label font-black uppercase tracking-wider bg-white border-2 border-slate-200 text-slate-600 hover:border-primary cursor-pointer">Usar</button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => buyCardTheme(theme.id)}
+                      disabled={!affordable}
+                      aria-label={`Comprar ${theme.name} por ${theme.price} créditos`}
+                      className="px-3 py-2 rounded-xl text-label font-black uppercase tracking-wider bg-primary text-white disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      {affordable ? 'Comprar' : `Faltan ${(theme.price - stats.coins).toLocaleString()}`}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </>
+        )}
+
         {tab === 'especialidades' && (specialties.length === 0 ? (
           <div className="text-center py-12 text-slate-500 text-sm italic lettering leading-relaxed">
             "Todavía no hay casos en tu libreta.<br />Cada guardia que termines aparece aquí por especialidad."
@@ -213,12 +256,16 @@ export const CodexScreen: React.FC<CodexScreenProps> = ({ onClose }) => {
               <span className="text-xs font-bold text-slate-500 tabular-nums">{row.seen} {row.seen === 1 ? 'caso' : 'casos'}</span>
             </div>
             <div className="flex gap-2 text-xs font-bold">
-              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Dominados {row.mastered}</span>
-              <span className={`px-2 py-0.5 rounded-full ${row.due > 0 ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-500'}`}>Por repasar {row.due}</span>
+              <span className="px-2 py-0.5 rounded-full bg-success-50 text-success-700">Dominados {row.mastered}</span>
+              <span className={`px-2 py-0.5 rounded-full ${row.due > 0 ? 'bg-danger-50 text-danger-600' : 'bg-slate-100 text-slate-500'}`}>Por repasar {row.due}</span>
             </div>
           </div>
         )))}
       </div>
+
+      {tab === 'tienda' && (
+        <p className="mt-3 text-label text-slate-500 text-center relative z-10">Solo cambian el aspecto de la carta. Las cartas de alto riesgo conservan su tinte.</p>
+      )}
 
       <div className="mt-4 flex justify-center relative z-10">
         <button onClick={onClose} className="marker-btn py-3 px-10 text-base">CERRAR LIBRETA</button>

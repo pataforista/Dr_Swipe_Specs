@@ -29,11 +29,18 @@ export const ReloadPrompt: React.FC = () => {
       setOfflineReady(false);
       return;
     }
-    const t = window.setTimeout(() => {
+    const dismiss = () => {
       setOfflineReady(false);
       safeStorage.setItem('dr_swipe_offline_toast_shown', 'true');
-    }, 4000);
-    return () => window.clearTimeout(t);
+    };
+    const t = window.setTimeout(dismiss, 4000);
+    // The first tap means the player is busy (skipping the guide, starting a
+    // shift): the pill sat over the DESCARTAR / ACEPTAR labels otherwise.
+    window.addEventListener('pointerdown', dismiss, { once: true });
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('pointerdown', dismiss);
+    };
   }, [offlineReady, needRefresh, setOfflineReady]);
 
   return (

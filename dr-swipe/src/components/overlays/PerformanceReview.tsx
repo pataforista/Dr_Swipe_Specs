@@ -2,9 +2,13 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Zap, Coins, ChevronRight, Brain } from 'lucide-react';
 import type { SessionMetrics } from '../../types/game';
+import type { SpecialtyResult } from '../../utils/sessionEngine';
+import { SPECIALTY_LABELS } from '../../utils/codexStats';
 
 interface PerformanceReviewProps {
   metrics: SessionMetrics;
+  /** Per-specialty grades, shown for the ENARM simulation (E5). */
+  specialties?: SpecialtyResult[];
   mode: 'victory' | 'failure';
   onClose: () => void;
 }
@@ -24,20 +28,22 @@ const ITEM_VARIANTS = {
   visible: { y: 0, opacity: 1 }
 };
 
-export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, mode, onClose }) => {
+export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, specialties, mode, onClose }) => {
   const isVictory = mode === 'victory';
 
   // Grades color mapping
   const gradeColors = {
     'S': 'text-yellow-500 border-yellow-500',
-    'A': 'text-emerald-500 border-emerald-500',
+    'A': 'text-success-500 border-success-500',
     'B': 'text-blue-500 border-blue-500',
-    'C': 'text-rose-500 border-rose-500'
+    'C': 'text-danger-500 border-danger-500'
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col items-center overflow-y-auto overscroll-contain p-4 sm:p-6 bg-slate-900/60 backdrop-blur-sm">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(0,0,0,0.4)_100%)] pointer-events-none" />
+    // Same paper backdrop as the other sheets: the dark panel was a third
+    // visual language that only this screen used (DEFICIENCIAS C1).
+    <div className="fixed inset-0 z-[200] flex flex-col items-center overflow-y-auto overscroll-contain p-4 sm:p-6 bg-paper/90 backdrop-blur-sm">
+      <div className="absolute inset-0 pointer-events-none opacity-[0.03] medical-grid" />
       
       <motion.div 
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -45,7 +51,7 @@ export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, m
         className="paper-sheet w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden relative my-auto shrink-0"
       >
         {/* Top Tape */}
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-32 h-8 bg-amber-500/20 backdrop-blur-md rotate-2 border border-amber-500/10 z-10" />
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-32 h-8 bg-gold-500/20 backdrop-blur-md rotate-2 border border-gold-500/10 z-10" />
 
         <div className="p-6 sm:p-8 relative">
           {/* 1. Grade Stamp (Delay: 0ms) — kawaii rubber stamp SVG frame */}
@@ -74,7 +80,7 @@ export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, m
             <span className="text-xs font-black uppercase tracking-[0.2em] text-slate-500 block mb-1">
               EXPEDIENTE CERRADO
             </span>
-            <h2 className={`text-3xl sm:text-4xl font-black lettering tracking-tight leading-none ${isVictory ? 'text-slate-800' : 'text-rose-600'}`}>
+            <h2 className={`text-3xl sm:text-4xl font-black lettering tracking-tight leading-none ${isVictory ? 'text-slate-800' : 'text-danger-600'}`}>
               {isVictory ? 'Guardia Superada' : 'Turno Complicado'}
             </h2>
           </motion.div>
@@ -87,15 +93,15 @@ export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, m
           >
             {/* 3 & 4. Rewards (Delay: ~400-500ms) */}
             <motion.div variants={ITEM_VARIANTS} className="flex gap-4">
-              <div className="flex-1 bg-amber-50 rounded-2xl p-4 border border-amber-100 flex flex-col items-center justify-center">
-                <Zap className="w-6 h-6 text-amber-500 mb-1" />
-                <span className="text-2xl font-black text-amber-600 lettering">+{metrics.xpEarned}</span>
-                <span className="text-xs font-bold text-amber-700/60 uppercase tracking-widest">XP Ganada</span>
+              <div className="flex-1 bg-gold-50 rounded-2xl p-4 border border-gold-100 flex flex-col items-center justify-center">
+                <Zap className="w-6 h-6 text-gold-500 mb-1" />
+                <span className="text-2xl font-black text-gold-600 lettering">+{metrics.xpEarned}</span>
+                <span className="text-xs font-bold text-gold-700/60 uppercase tracking-widest">XP Ganada</span>
               </div>
-              <div className="flex-1 bg-emerald-50 rounded-2xl p-4 border border-emerald-100 flex flex-col items-center justify-center">
-                <Coins className="w-6 h-6 text-emerald-500 mb-1" />
-                <span className="text-2xl font-black text-emerald-600 lettering">+{metrics.coinsEarned}</span>
-                <span className="text-xs font-bold text-emerald-700/60 uppercase tracking-widest">Monedas</span>
+              <div className="flex-1 bg-success-50 rounded-2xl p-4 border border-success-100 flex flex-col items-center justify-center">
+                <Coins className="w-6 h-6 text-success-500 mb-1" />
+                <span className="text-2xl font-black text-success-600 lettering">+{metrics.coinsEarned}</span>
+                <span className="text-xs font-bold text-success-700/60 uppercase tracking-widest">Monedas</span>
               </div>
             </motion.div>
 
@@ -103,29 +109,55 @@ export const PerformanceReview: React.FC<PerformanceReviewProps> = ({ metrics, m
             <motion.div variants={ITEM_VARIANTS} className="grid grid-cols-3 gap-2">
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex flex-col items-center text-center">
                 <span className="text-lg font-black text-slate-700">{Math.round(metrics.precision * 100)}%</span>
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider leading-tight mt-1">Precisión<br/>Clínica</span>
+                <span className="text-label font-bold text-slate-500 uppercase tracking-wider leading-tight mt-1">Precisión<br/>Clínica</span>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex flex-col items-center text-center">
                 <span className="text-lg font-black text-slate-700">x{metrics.maxCombo}</span>
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider leading-tight mt-1">Combo<br/>Máximo</span>
+                <span className="text-label font-bold text-slate-500 uppercase tracking-wider leading-tight mt-1">Combo<br/>Máximo</span>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex flex-col items-center text-center">
                 <span className="text-lg font-black text-slate-700">{metrics.casesCompleted}/{metrics.casesCompleted + metrics.casesFailed}</span>
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider leading-tight mt-1">Pacientes<br/>Estables</span>
+                <span className="text-label font-bold text-slate-500 uppercase tracking-wider leading-tight mt-1">Pacientes<br/>Estables</span>
               </div>
             </motion.div>
 
+            {specialties && specialties.length > 0 && (
+              <motion.div variants={ITEM_VARIANTS} className="bg-slate-50 rounded-2xl border border-slate-100 p-4">
+                <span className="text-xs font-black uppercase tracking-[0.2em] text-slate-500 block mb-2">Simulacro ENARM · por especialidad</span>
+                <ul className="flex flex-col gap-1.5">
+                  {specialties.map(row => (
+                    <li key={row.specialty} className="flex items-center gap-2 text-sm">
+                      <span className={`w-7 h-7 rounded-full border-2 flex items-center justify-center font-black text-xs flex-shrink-0 ${gradeColors[row.grade]}`}>{row.grade}</span>
+                      <span className="font-bold text-slate-700 flex-1 min-w-0 truncate">{SPECIALTY_LABELS[row.specialty]}</span>
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">{Math.round(row.precision * 100)}%{row.failed > 0 && ' · perdido'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            )}
+
             {/* 6. SRS Hook Placeholder (Delay: ~1000ms) */}
-            <motion.div variants={ITEM_VARIANTS} className="bg-indigo-50 border-l-4 border-indigo-500 p-4 rounded-r-xl">
+            <motion.div variants={ITEM_VARIANTS} className="bg-study-50 border-l-4 border-study-500 p-4 rounded-r-xl">
               <div className="flex items-start gap-3">
-                <Brain className="w-5 h-5 text-indigo-500 flex-shrink-0 mt-0.5" />
+                <Brain className="w-5 h-5 text-study-500 flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-bold text-indigo-900">
-                    {metrics.casesScheduledAhead} {metrics.casesScheduledAhead === 1 ? 'caso' : 'casos'} para repasar
-                  </p>
-                  <p className="text-xs font-medium text-indigo-700/70 mt-0.5 leading-tight">
-                    Programado en tu sistema de estudio. Te lo volveremos a preguntar pronto para asegurar la memoria a largo plazo.
-                  </p>
+                  {metrics.casesScheduledAhead > 0 ? (
+                    <>
+                      <p className="text-sm font-bold text-study-900">
+                        {metrics.casesScheduledAhead} {metrics.casesScheduledAhead === 1 ? 'caso' : 'casos'} para repasar
+                      </p>
+                      <p className="text-xs font-medium text-study-700/70 mt-0.5 leading-tight">
+                        {metrics.casesScheduledAhead === 1 ? 'Volverá' : 'Volverán'} pronto en «Repaso pendiente» para fijar lo que costó.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-bold text-study-900">Nada urgente que repasar</p>
+                      <p className="text-xs font-medium text-study-700/70 mt-0.5 leading-tight">
+                        Los casos de hoy volverán en unos días, espaciados, para que no se olviden.
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
             </motion.div>

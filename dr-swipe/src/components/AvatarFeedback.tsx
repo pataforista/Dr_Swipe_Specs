@@ -45,16 +45,16 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
 
   const expressionColors = {
     neutral: 'text-slate-500',
-    happy: 'text-emerald-500',
-    angry: 'text-rose-500',
-    shocked: 'text-amber-500'
+    happy: 'text-success-500',
+    angry: 'text-danger-500',
+    shocked: 'text-gold-500'
   };
 
   const bubbleColors = {
     neutral: 'border-slate-100 bg-white',
-    happy: 'border-emerald-100 bg-emerald-50',
-    angry: 'border-rose-100 bg-rose-50',
-    shocked: 'border-amber-100 bg-amber-50'
+    happy: 'border-success-100 bg-success-50',
+    angry: 'border-danger-100 bg-danger-50',
+    shocked: 'border-gold-100 bg-gold-50'
   };
 
   const validDoctor = doctor && doctor in mentorInitials ? doctor : null;
@@ -70,8 +70,8 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
 
   return (
     <ErrorBoundary fallback={
-      <div className="paper-sheet p-4 border-rose-200 text-center animate-pulse bg-rose-50">
-        <p className="text-rose-500 font-bold text-xs uppercase lettering">Notas Perdidas...</p>
+      <div className="paper-sheet p-4 border-danger-200 text-center animate-pulse bg-danger-50">
+        <p className="text-danger-500 font-bold text-xs uppercase lettering">Notas Perdidas...</p>
       </div>
     }>
       <AnimatePresence>
@@ -122,7 +122,7 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
               {/* Playful ring pulse for high emotion */}
               {(validExpression === 'angry' || validExpression === 'shocked') && (
                 <motion.div
-                  className={`absolute inset-0 rounded-full border-4 ${validExpression === 'angry' ? 'border-rose-300' : 'border-amber-300'}`}
+                  className={`absolute inset-0 rounded-full border-4 ${validExpression === 'angry' ? 'border-danger-300' : 'border-gold-300'}`}
                   initial={{ scale: 1, opacity: 0.6 }}
                   animate={{ scale: 1.6, opacity: 0 }}
                   transition={{ duration: 0.8, repeat: 2 }}
@@ -148,7 +148,7 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-12 sm:w-16 h-5 sm:h-6 washi-tape opacity-60 -rotate-2" />
 
                     <span className="flex justify-between items-baseline gap-2 text-xs font-black tracking-[0.2em] uppercase mb-1 lettering">
-                      <span className={validExpression === 'shocked' ? 'flex items-center gap-1 text-rose-600' : 'opacity-50'}>
+                      <span className={validExpression === 'shocked' ? 'flex items-center gap-1 text-danger-600' : 'opacity-50'}>
                         {validExpression === 'shocked' && <Skull className="w-3.5 h-3.5" aria-hidden="true" />}
                         {headline ?? (validExpression === 'angry' ? '¡OJO!' : validExpression === 'happy' ? 'CORRECTO' : validExpression === 'shocked' ? 'ERROR LETAL' : 'CONSEJO')}
                         {validDoctor && <span className="normal-case tracking-normal font-bold"> · {mentorNames[validDoctor]}</span>}
@@ -163,7 +163,7 @@ export const AvatarFeedback: React.FC<AvatarFeedbackProps> = ({
                     {mistake && (
                       <div className="mb-1.5 flex items-center gap-2 text-xs text-slate-600">
                         <span className="min-w-0 truncate">«{mistake.cardText}»</span>
-                        <span className={`flex-shrink-0 flex items-center gap-0.5 font-black uppercase tracking-wider ${mistake.expected === 'keep' ? 'text-primary' : 'text-rose-600'}`}>
+                        <span className={`flex-shrink-0 flex items-center gap-0.5 font-black uppercase tracking-wider ${mistake.expected === 'keep' ? 'text-primary' : 'text-danger-600'}`}>
                           <span className="font-bold normal-case tracking-normal text-slate-500 mr-0.5">era</span>
                           {mistake.expected === 'keep'
                             ? <>Aceptar <ArrowRight className="w-3 h-3" strokeWidth={3} aria-hidden="true" /></>

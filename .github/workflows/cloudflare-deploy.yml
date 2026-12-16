@@ -50,6 +50,14 @@ jobs:
           # Public DSN (a repository variable, not a secret). Unset = no reporting.
           VITE_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
 
+      # End-to-end smoke tests against the built app (desktop + Pixel 5,
+      # both on Chromium). Runs before deploy so a broken shift never ships.
+      - name: Install Playwright browser
+        run: cd dr-swipe && npx playwright install --with-deps chromium
+
+      - name: Run e2e tests
+        run: cd dr-swipe && npx playwright test --reporter=github,line --trace off
+
       - name: Deploy to Cloudflare Pages
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         uses: cloudflare/wrangler-action@v3

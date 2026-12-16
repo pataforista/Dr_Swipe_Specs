@@ -1,6 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
+// Self-hosted fonts (no request to Google Fonts): only the latin subset
+// is downloaded thanks to unicode-range.
+import '@fontsource-variable/outfit'
+import '@fontsource-variable/fraunces/opsz.css'
 import './index.css'
 import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
