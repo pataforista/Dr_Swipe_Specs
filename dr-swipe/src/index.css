@@ -4,64 +4,135 @@
 
 :root {
   /* Semantic palette - Lavender/Rose theme (WCAG AA compliant) */
-  --paper-rgb: 254 250 255;   /* #FEFAFF: casi blanco con tinte lavanda */
-  --ink-rgb: 42 47 58;        /* #2A2F3A: navy-gray, contraste 12.5:1 sobre blanco */
-  --primary-rgb: 92 103 132;  /* #5C6784: slate-lavender, contraste 5.63:1 sobre blanco (WCAG AA) */
-  --secondary-rgb: 110 90 123; /* #6E5A7B: plum-lavender, contraste 6.16:1 sobre blanco (WCAG AA) */
-  --accent-alert-rgb: 195 50 75; /* #C3324B: rose-700, contraste 4.8:1 sobre blanco */
+  --paper-rgb: 254 250 255;       /* #FEFAFF: casi blanco con tinte lavanda */
+  --surface-rgb: 255 255 255;     /* #FFFFFF: hoja de papel limpia */
+  --ink-rgb: 42 47 58;            /* #2A2F3A: navy-gray, contraste 12.5:1 sobre blanco */
+  --primary-rgb: 92 103 132;      /* #5C6784: slate-lavender, contraste 5.63:1 sobre blanco (WCAG AA) */
+  --btn-primary-rgb: 92 103 132;  /* #5C6784: fondo de botón principal con texto blanco */
+  --secondary-rgb: 110 90 123;    /* #6E5A7B: plum-lavender, contraste 6.16:1 sobre blanco (WCAG AA) */
+  --accent-alert-rgb: 195 50 75;  /* #C3324B: rose-700, contraste 4.8:1 sobre blanco */
+
+  /* Semantic neutral scale (light values match slate-50..900) */
+  --muted-50-rgb: 248 250 252;
+  --muted-100-rgb: 241 245 249;
+  --muted-200-rgb: 226 232 240;
+  --muted-300-rgb: 203 213 225;
+  --muted-400-rgb: 148 163 184;
+  --muted-500-rgb: 100 116 139;
+  --muted-600-rgb: 71 85 105;
+  --muted-700-rgb: 51 65 85;
+  --muted-800-rgb: 30 41 59;
+  --muted-900-rgb: 15 23 42;
+
+  /* Lavender support tones */
+  --thistle-rgb: 203 192 211;       /* #CBC0D3 */
+  --lilac-rgb: 231 226 240;         /* #E7E2F0 */
+  --blush-rgb: 239 211 215;         /* #EFD3D7 */
+  --lethal-wash-rgb: 254 242 244;   /* #FEF2F4 */
+  --critical-wash-rgb: 253 251 255; /* #FDFBFF */
 
   --bg-app: rgb(var(--paper-rgb));
-  --surface: #FFFFFF;
+  --surface: rgb(var(--surface-rgb));
   --text-main: rgb(var(--ink-rgb));
   --primary: rgb(var(--primary-rgb));
   --secondary: rgb(var(--secondary-rgb));
   --accent-alert: rgb(var(--accent-alert-rgb));
-  
-  /* Extended palette */
-  --lavender: #DEE2FF;
-  --lavender-veil: #FEFAFF;
-  --soft-blush: #EFD3D7;
-  --thistle: #CBC0D3;
-  --lavender-grey: #8E9AAF;
-  --accent-alert-strong: #C3324B;
 
   /* Shadows - Lavender-tinted for cohesion */
-  --shadow-sm: 0 2px 4px rgba(142,154,175,0.08);
-  --shadow-md: 0 10px 30px rgba(142,154,175,0.12);
-  --shadow-lg: 0 15px 45px rgba(142,154,175,0.16);
-  --shadow-xl: 0 20px 60px rgba(142,154,175,0.20);
+  --shadow-sm: 0 2px 4px rgba(142, 154, 175, 0.08);
+  --shadow-md: 0 10px 30px rgba(142, 154, 175, 0.12);
+  --shadow-lg: 0 15px 45px rgba(142, 154, 175, 0.16);
+  --shadow-xl: 0 20px 60px rgba(142, 154, 175, 0.20);
 
   /* Border Radius */
   --radius-button: 9999px;
   --radius-panel: 1.5rem;
   --radius-container: 2rem;
   --radius-dialog: 3rem;
-
-  /* Glassmorphism Variants */
-  --glass-light: rgba(255, 255, 255, 0.4);
-  --glass-medium: rgba(255, 255, 255, 0.75);
-  --glass-heavy: rgba(255, 255, 255, 0.92);
 }
 
+/* Guardia nocturna (Tema oscuro - C10) */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --paper-rgb: 18 20 30;            /* #12141E: pizarra lavanda nocturna */
+  --surface-rgb: 28 31 46;          /* #1C1F2E: hoja nocturna sin deslumbrar */
+  --ink-rgb: 238 241 250;           /* #EEF1FA: tinta clara */
+  --primary-rgb: 158 174 222;       /* #9EAEDE: lavanda legible >= 6.4:1 sobre #1C1F2E */
+  --btn-primary-rgb: 77 90 128;     /* #4D5A80: botón principal >= 6.5:1 con texto blanco */
+  --secondary-rgb: 194 171 218;     /* #C2ABDA: ciruela suave >= 6.6:1 sobre #1C1F2E */
+  --accent-alert-rgb: 244 104 126;  /* #F4687E: alerta rosa >= 5.3:1 sobre #1C1F2E */
+
+  --muted-50-rgb: 36 40 58;
+  --muted-100-rgb: 46 51 74;
+  --muted-200-rgb: 62 69 98;
+  --muted-300-rgb: 88 97 132;
+  --muted-400-rgb: 144 154 186;
+  --muted-500-rgb: 174 184 214;
+  --muted-600-rgb: 204 212 234;
+  --muted-700-rgb: 224 230 246;
+  --muted-800-rgb: 240 243 252;
+  --muted-900-rgb: 250 251 255;
+
+  --thistle-rgb: 86 80 114;
+  --lilac-rgb: 54 52 80;
+  --blush-rgb: 118 60 76;
+  --lethal-wash-rgb: 56 28 38;
+  --critical-wash-rgb: 44 38 62;
+
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 15px 45px rgba(0, 0, 0, 0.55);
+  --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.65);
+}
+
+/* Soft semantic washes adapt cleanly in night mode without glaring pastel fills */
+html[data-theme="dark"] .bg-success-50 { background-color: rgba(16, 185, 129, 0.12) !important; }
+html[data-theme="dark"] .bg-success-100 { background-color: rgba(16, 185, 129, 0.20) !important; }
+html[data-theme="dark"] .text-success-700,
+html[data-theme="dark"] .text-success-800 { color: #6EE7B7 !important; }
+html[data-theme="dark"] .border-success-100,
+html[data-theme="dark"] .border-success-200 { border-color: rgba(52, 211, 153, 0.32) !important; }
+
+html[data-theme="dark"] .bg-danger-50 { background-color: rgba(244, 63, 94, 0.13) !important; }
+html[data-theme="dark"] .bg-danger-100 { background-color: rgba(244, 63, 94, 0.22) !important; }
+html[data-theme="dark"] .text-danger-600,
+html[data-theme="dark"] .text-danger-700 { color: #FDA4AF !important; }
+html[data-theme="dark"] .border-danger-100,
+html[data-theme="dark"] .border-danger-200 { border-color: rgba(251, 113, 133, 0.32) !important; }
+
+html[data-theme="dark"] .bg-gold-50 { background-color: rgba(245, 158, 11, 0.13) !important; }
+html[data-theme="dark"] .bg-gold-100 { background-color: rgba(245, 158, 11, 0.22) !important; }
+html[data-theme="dark"] .text-gold-600,
+html[data-theme="dark"] .text-gold-700 { color: #FCD34D !important; }
+html[data-theme="dark"] .border-gold-100,
+html[data-theme="dark"] .border-gold-200,
+html[data-theme="dark"] .border-gold-300 { border-color: rgba(251, 191, 36, 0.32) !important; }
+
+html[data-theme="dark"] .bg-study-50 { background-color: rgba(99, 102, 241, 0.14) !important; }
+html[data-theme="dark"] .bg-study-100 { background-color: rgba(99, 102, 241, 0.24) !important; }
+html[data-theme="dark"] .text-study-700,
+html[data-theme="dark"] .text-study-900 { color: #C7D2FE !important; }
+html[data-theme="dark"] .border-study-200 { border-color: rgba(129, 140, 248, 0.35) !important; }
+html[data-theme="dark"] .bg-primary.text-white { background-color: rgb(var(--btn-primary-rgb)) !important; border-color: rgb(var(--btn-primary-rgb)) !important; }
+
 html {
-  overscroll-behavior: none; /* Previene pull-to-refresh y bounce en iOS */
-  height: -webkit-fill-available; /* Soluciona problemas de altura en iOS Safari */
+  overscroll-behavior: none;
+  height: -webkit-fill-available;
 }
 
 body {
   background-color: var(--bg-app);
   color: var(--text-main);
   font-family: 'Outfit Variable', 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  /* Lavender-tinted dot pattern for visual interest */
-  background-image: radial-gradient(#E7E2F0 1px, transparent 1px);
+  background-image: radial-gradient(rgb(var(--lilac-rgb)) 1px, transparent 1px);
   background-size: 24px 24px;
   overscroll-behavior: none;
-  overflow: hidden;      /* Bloquea el scroll de la página principal */
-  position: fixed;       /* Asegura que el viewport no se mueva al arrastrar */
+  overflow: hidden;
+  position: fixed;
   width: 100%;
   height: 100%;
   min-height: -webkit-fill-available;
-  touch-action: pan-y;   /* Permite scroll vertical interno si es necesario, pero evita scroll horizontal */
+  touch-action: pan-y;
 }
 
 h1, h2, h3, .lettering {
@@ -77,12 +148,11 @@ h1, h2, h3, .lettering {
 
 .paper-sheet {
   background-color: var(--surface);
-  border: 1px solid #E2E8F0;
+  border: 1px solid rgb(var(--muted-200-rgb));
   border-radius: var(--radius-container);
   position: relative;
   overflow: hidden;
   box-shadow: var(--shadow-sm);
-  /* Layering Defaults */
   isolation: isolate;
 }
 
@@ -94,59 +164,47 @@ h1, h2, h3, .lettering {
 .z-fail-protection { z-index: 500; }
 .z-global-toast { z-index: 600; }
 
-/* In the components layer so `bg-*` utilities on a card (the rose/amber risk
-   tint) can override the white surface; unlayered, it always won. */
 @layer components {
   .index-card {
     background-color: var(--surface);
     border-radius: var(--radius-panel);
-    border: 1px solid #F1F5F9;
+    border: 1px solid rgb(var(--muted-100-rgb));
     box-shadow: var(--shadow-md);
   }
 }
 
-/* Notebook rules drawn under each line of the card text. They used to be a
-   fixed 40 px pattern on the whole card, which never matched the text's line
-   height (it changes with the font size). 1lh is the element's own line
-   height; where it is unsupported the size is ignored and no rule shows. */
+/* Notebook rules drawn under each line of the card text. */
 .ruled-text {
-  background-image: linear-gradient(to bottom, transparent calc(100% - 1px), rgb(148 163 184 / 0.22) calc(100% - 1px));
+  background-image: linear-gradient(to bottom, transparent calc(100% - 1px), rgb(var(--muted-400-rgb) / 0.22) calc(100% - 1px));
   background-size: 100% 1lh;
 }
 
 .washi-tape {
-  background: repeating-linear-gradient(45deg, rgb(var(--primary-rgb) / 0.13), rgb(var(--primary-rgb) / 0.13) 10px, rgb(var(--primary-rgb) / 0.27) 10px, rgb(var(--primary-rgb) / 0.27) 20px);
+  background: repeating-linear-gradient(45deg, rgb(var(--primary-rgb) / 0.14), rgb(var(--primary-rgb) / 0.14) 10px, rgb(var(--primary-rgb) / 0.28) 10px, rgb(var(--primary-rgb) / 0.28) 20px);
 }
 
 .marker-btn {
-  background-color: var(--primary);
-  color: white;
-  font-weight: 900;
+  background-color: rgb(var(--btn-primary-rgb));
+  color: #FFFFFF;
+  font-weight: 800;
   padding: 1rem 2rem;
   border-radius: 9999px;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   font-size: 14px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.12);
   transform: rotate(-1deg);
-  transition: all 0.3s;
+  transition: all 0.25s;
 }
 
 .marker-btn:hover {
-  transform: rotate(-2deg) scale(1.05);
+  transform: rotate(-2deg) scale(1.04);
 }
 
 .sticker-glow {
-  box-shadow: 0 0 30px rgb(var(--primary-rgb) / 0.15);
+  box-shadow: 0 0 30px rgb(var(--primary-rgb) / 0.18);
 }
 
-.lettering {
-  font-family: 'Fraunces Variable', 'Fraunces', Georgia, 'Iowan Old Style', serif;
-}
-
-/* Red vignettes. The shadow is painted once on a fixed layer and only its
-   opacity animates (composited), instead of animating a full-screen
-   box-shadow, which repainted the whole screen every frame. */
 .vignette {
   position: fixed;
   inset: 0;
@@ -155,12 +213,10 @@ h1, h2, h3, .lettering {
   box-shadow: inset 0 0 140px 30px rgb(var(--accent-alert-rgb) / 0.45);
 }
 
-/* Devices without vibration get a deeper, more saturated hit. */
 .vignette[data-strong="true"] {
   box-shadow: inset 0 0 170px 45px rgb(225 29 72 / 0.65);
 }
 
-/* Panic mode for the last 10s of triage: a subtle red pulse, not a full takeover */
 @keyframes destabilized-pulse {
   0%, 100% { opacity: 0; }
   50% { opacity: 0.35; }
@@ -177,11 +233,10 @@ h1, h2, h3, .lettering {
   background: var(--bg-app);
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgb(var(--primary-rgb) / 0.13);
+  background: rgb(var(--primary-rgb) / 0.18);
   border-radius: 10px;
 }
 
-/* Code-red transition into the critical phase */
 @keyframes code-red {
   0%, 100% { background-color: #E11D48; }
   50% { background-color: #9F1239; }
@@ -191,14 +246,12 @@ h1, h2, h3, .lettering {
   animation: code-red 0.5s ease-in-out infinite;
 }
 
-/* --- ACCESSIBILITY: anillo de foco visible para teclado (no se muestra al tocar) --- */
 :focus-visible {
   outline: 3px solid rgb(var(--primary-rgb));
   outline-offset: 3px;
   border-radius: 0.5rem;
 }
 
-/* --- ACCESSIBILITY: respeta reduce-motion --- */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -210,9 +263,6 @@ h1, h2, h3, .lettering {
   }
 }
 
-/* --- MOBILE OPTIMIZATIONS --- */
-
-/* Safe Area Utilities */
 .p-safe-top { padding-top: max(1rem, env(safe-area-inset-top)); }
 .p-safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 .p-safe-left { padding-left: max(0px, env(safe-area-inset-left)); }
@@ -220,20 +270,18 @@ h1, h2, h3, .lettering {
 .px-safe-left { padding-left: max(0px, env(safe-area-inset-left)); }
 .px-safe-right { padding-right: max(0px, env(safe-area-inset-right)); }
 
-/* Focus visible styles for accessibility */
 button:focus-visible, a:focus-visible {
-  outline: 3px solid #5C6784;
+  outline: 3px solid rgb(var(--primary-rgb));
   outline-offset: 2px;
   border-radius: 0.5rem;
 }
 
 .marker-btn:focus-visible {
-  outline: 3px solid #5C6784;
+  outline: 3px solid rgb(var(--primary-rgb));
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(142, 154, 175, 0.2);
+  box-shadow: 0 0 0 4px rgba(142, 154, 175, 0.25);
 }
 
-/* Fine adjustment for very small screens */
 @media (max-width: 375px) {
   .marker-btn {
     font-size: 13px !important;
@@ -241,12 +289,11 @@ button:focus-visible, a:focus-visible {
   }
 }
 
-/* Border Radius Adjustment for Mobile */
 @media (max-width: 768px) {
   .paper-sheet {
     border-radius: 1.5rem !important;
   }
   body {
-    background-image: none; /* Mejor rendimiento en móviles antiguos */
+    background-image: none;
   }
 }

@@ -4,6 +4,7 @@ import { X, Trophy, FileCheck, TrendingUp, AlertCircle, Target, type LucideIcon 
 import { useCodexStore } from '../store/useCodexStore';
 import { internSpriteUrl } from '../utils/dialogEngine';
 import { rankFor, nextRank, rankProgress } from '../utils/rankEngine';
+
 interface StatsDashboardProps {
   onClose: () => void;
 }
@@ -25,25 +26,22 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
       initial={{ opacity: 0, scale: 0.9, y: 40 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.9, y: 40 }}
-      className="paper-sheet p-6 sm:p-10 md:p-14 max-w-md w-full text-left shadow-2xl relative overflow-hidden bg-white mx-4 my-auto shrink-0"
+      className="paper-sheet p-6 sm:p-10 md:p-14 max-w-md w-full text-left shadow-2xl relative overflow-hidden bg-surface mx-4 my-auto shrink-0"
     >
-      {/* Paper texture overlay (Dot Grid) */}
       <div className="absolute inset-0 pointer-events-none opacity-[0.03] medical-grid z-0" />
-
-      {/* Washi Tape Header */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 sm:w-48 h-7 sm:h-10 washi-tape -rotate-1 shadow-sm border-x-2 border-white/40 z-20" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 sm:w-48 h-7 sm:h-10 washi-tape -rotate-1 shadow-sm border-x-2 border-surface/40 z-20" />
 
       {/* Header */}
       <div className="flex justify-between items-center mb-6 sm:mb-8 pt-4 sm:pt-6 relative z-10 gap-2">
         <div className="flex flex-col gap-1 min-w-0">
-          <span className="text-xs sm:text-caption font-black tracking-[0.3em] sm:tracking-[0.4em] text-primary/60 uppercase lettering">
-            LIBRETA DE LOGROS
+          <span className="text-label sm:text-caption font-black tracking-[0.25em] text-primary/70 uppercase">
+            DIARIO DE GUARDIA
           </span>
-          <div className="h-1 w-20 sm:w-24 bg-cyan-100 rounded-full" />
+          <div className="h-1 w-20 sm:w-24 bg-lilac rounded-full" />
         </div>
         <button
           onClick={onClose}
-          className="w-10 sm:w-12 h-10 sm:h-12 flex items-center justify-center rounded-2xl bg-slate-50 border-2 border-white shadow-sm text-slate-500 hover:text-danger-400 transition-colors flex-shrink-0"
+          className="w-10 sm:w-12 h-10 sm:h-12 flex items-center justify-center rounded-2xl bg-muted-50 border-2 border-surface shadow-sm text-muted-500 hover:text-danger-400 transition-colors flex-shrink-0"
           aria-label="Cerrar"
         >
           <X className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
@@ -51,7 +49,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
       </div>
 
       {/* Rank badge */}
-      <div className="flex items-center gap-4 sm:gap-5 mb-5 sm:mb-7 p-4 sm:p-6 bg-slate-50 rounded-[1.8rem] sm:rounded-[2.2rem] border-2 border-white shadow-inner relative overflow-hidden">
+      <div className="flex items-center gap-4 sm:gap-5 mb-5 sm:mb-7 p-4 sm:p-6 bg-muted-50 rounded-[1.8rem] sm:rounded-[2.2rem] border-2 border-surface shadow-inner relative overflow-hidden">
         <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-thistle overflow-hidden shadow-sm flex-shrink-0">
           <img
             src={internSpriteUrl('active')}
@@ -60,9 +58,9 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
           />
         </div>
         <div className="relative z-10 min-w-0 flex-1">
-          <span className="text-xs font-black text-slate-500 uppercase tracking-[0.22em] block mb-1 lettering">RANGO ACTUAL</span>
-          <span className="text-base sm:text-xl font-bold text-slate-800 lettering tracking-tight break-words block">{rank}</span>
-          <span className="text-label font-bold text-slate-500 mt-0.5 block">
+          <span className="text-label font-black text-muted-500 uppercase tracking-[0.2em] block mb-1">RANGO ACTUAL</span>
+          <span className="text-lg sm:text-xl font-black text-muted-800 lettering tracking-tight break-words block">{rank}</span>
+          <span className="text-label font-bold text-muted-500 mt-0.5 block">
             {stats.total_sessions} {stats.total_sessions === 1 ? 'guardia jugada' : 'guardias jugadas'}
           </span>
         </div>
@@ -71,14 +69,14 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
       {/* XP progress */}
       <div className="mb-5 sm:mb-7 px-1 sm:px-2 relative z-10">
         <div className="flex justify-between mb-2 items-end gap-2">
-          <span className="text-xs font-black text-slate-500 uppercase tracking-[0.25em] lettering">
+          <span className="text-label font-black text-muted-500 uppercase tracking-[0.18em]">
             {nextThreshold ? `SIGUIENTE: ${nextThreshold.label}` : 'RANGO MÁXIMO'}
           </span>
-          <span className="text-xs font-bold text-primary italic lettering whitespace-nowrap">
+          <span className="text-xs font-bold text-primary whitespace-nowrap tabular-nums">
             {nextThreshold ? `${stats.xp.toLocaleString()} / ${nextThreshold.min.toLocaleString()} XP` : `${stats.xp.toLocaleString()} XP`}
           </span>
         </div>
-        <div className="w-full h-3 sm:h-4 bg-slate-100 rounded-full overflow-hidden border-2 border-white p-0.5 shadow-inner">
+        <div className="w-full h-3 sm:h-4 bg-muted-100 rounded-full overflow-hidden border-2 border-surface p-0.5 shadow-inner">
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${xpProgress}%` }}
@@ -97,15 +95,15 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ onClose }) => {
       </div>
 
       {/* Accuracy Metric */}
-      <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-[1.8rem] sm:rounded-[2.5rem] p-4 sm:p-8 relative z-10">
+      <div className="bg-muted-50 border-2 border-dashed border-muted-200 rounded-[1.8rem] sm:rounded-[2.5rem] p-4 sm:p-8 relative z-10">
         <div className="flex justify-between items-center mb-3 sm:mb-6 px-1 gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <Target className="w-5 h-5 sm:w-6 sm:h-6 text-slate-500 flex-shrink-0" aria-hidden="true" />
-            <span className="text-xs text-slate-500 uppercase tracking-[0.25em] sm:tracking-[0.4em] font-black lettering">PRECISIÓN</span>
+            <Target className="w-5 h-5 sm:w-6 sm:h-6 text-muted-500 flex-shrink-0" aria-hidden="true" />
+            <span className="text-label text-muted-500 uppercase tracking-[0.22em] font-black">PRECISIÓN</span>
           </div>
-          <span className="text-2xl sm:text-3xl text-slate-700 font-bold lettering italic flex-shrink-0">{accuracy}%</span>
+          <span className="text-2xl sm:text-3xl text-muted-700 font-bold lettering tabular-nums flex-shrink-0">{accuracy}%</span>
         </div>
-        <div className="w-full h-3 sm:h-4 bg-slate-100 rounded-full overflow-hidden border-2 border-white p-0.5 shadow-inner">
+        <div className="w-full h-3 sm:h-4 bg-muted-100 rounded-full overflow-hidden border-2 border-surface p-0.5 shadow-inner">
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${accuracy}%` }}
@@ -132,13 +130,13 @@ const StatCard: React.FC<{
   color: 'primary' | 'secondary' | 'accent-alert';
 }> = ({ label, value, icon: Icon, color }) => {
   return (
-    <div className="bg-white border-2 border-slate-100 rounded-[1.5rem] sm:rounded-[2.2rem] p-4 sm:p-6 flex flex-col justify-between shadow-sm relative overflow-hidden transition-all hover:border-primary/20 group cursor-default">
+    <div className="bg-surface border-2 border-muted-100 rounded-[1.5rem] sm:rounded-[2.2rem] p-4 sm:p-6 flex flex-col justify-between shadow-sm relative overflow-hidden transition-all hover:border-primary/20 group cursor-default">
       <div className="flex justify-between items-start mb-2 sm:mb-3 gap-2">
-        <span className="text-xs font-black text-slate-500 uppercase tracking-[0.25em] sm:tracking-[0.3em] lettering leading-tight">{label}</span>
-        <span className="opacity-60 group-hover:opacity-100 transition-opacity flex-shrink-0"><Icon className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500" aria-hidden="true" /></span>
+        <span className="text-label font-black text-muted-500 uppercase tracking-[0.2em] leading-tight">{label}</span>
+        <span className="opacity-60 group-hover:opacity-100 transition-opacity flex-shrink-0"><Icon className="w-4 h-4 sm:w-5 sm:h-5 text-muted-500" aria-hidden="true" /></span>
       </div>
       <div className="flex items-baseline gap-1.5 relative z-10">
-        <span className={`text-2xl sm:text-3xl font-bold lettering tracking-tighter ${
+        <span className={`text-2xl sm:text-3xl font-bold lettering tracking-tighter tabular-nums ${
           color === 'primary' ? 'text-primary' : color === 'secondary' ? 'text-secondary' : 'text-danger-500'
         }`}>{value.toLocaleString()}</span>
       </div>

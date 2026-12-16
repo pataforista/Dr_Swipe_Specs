@@ -46,6 +46,10 @@ export default defineConfig({
           // it is used as "any".
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ],
+        screenshots: [
+          { src: 'og-image.png', sizes: '1200x630', type: 'image/png', form_factor: 'wide', label: 'Dr. Swipe — Simulador de triaje clínico ENARM' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', form_factor: 'narrow', label: 'Dr. Swipe — Guardia de triaje en móvil' }
         ]
       },
       workbox: {

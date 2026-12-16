@@ -21,7 +21,7 @@ export const FailProtectionOverlay: React.FC<FailProtectionOverlayProps> = ({
   return (
     <div className="fixed inset-0 flex flex-col items-center overflow-y-auto overscroll-contain z-fail-protection p-6">
       <motion.div
-        className="absolute inset-0 bg-danger-50/95 backdrop-blur-md"
+        className="absolute inset-0 bg-paper/95 backdrop-blur-md"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -43,17 +43,17 @@ export const FailProtectionOverlay: React.FC<FailProtectionOverlayProps> = ({
             className="w-full h-full object-cover"
           />
         </div>
-        <span className="lettering text-danger-500 font-bold block mb-2 text-xs uppercase">
+        <span className="text-danger-500 font-black tracking-[0.2em] block mb-2 text-xs uppercase">
           Incidente en la Guardia
         </span>
-        <h3 className="text-4xl font-black text-slate-800 mb-6 mt-2 leading-tight lettering tracking-tighter">
+        <h3 className="text-4xl font-black text-muted-800 mb-6 mt-2 leading-tight tracking-tighter">
           RELEVO MÉDICO
         </h3>
-        <div className="bg-white p-6 rounded-2xl mb-8 border-2 border-dashed border-danger-100 text-left relative overflow-hidden">
-          <p className="text-xs font-black text-danger-300 uppercase tracking-widest mb-1 lettering">
+        <div className="bg-muted-50 p-6 rounded-2xl mb-8 border-2 border-dashed border-danger-200 text-left relative overflow-hidden">
+          <p className="text-xs font-black text-danger-500 uppercase tracking-widest mb-1.5">
             NOTAS DEL DIRECTOR:
           </p>
-          <p className="text-lg font-medium text-slate-600 italic leading-relaxed relative z-10 lettering">
+          <p className="text-base sm:text-lg font-medium text-muted-700 leading-relaxed relative z-10">
             "{error}"
           </p>
         </div>
@@ -63,16 +63,16 @@ export const FailProtectionOverlay: React.FC<FailProtectionOverlayProps> = ({
             className="marker-btn w-full py-6 text-xl flex flex-col items-center justify-center gap-1 group"
           >
             <span className="text-sm font-black uppercase whitespace-nowrap">CAMBIAR DE INTERNO</span>
-            <span className="text-xs opacity-60 font-bold uppercase tracking-widest">
+            <span className="text-xs opacity-75 font-bold uppercase tracking-widest">
               ({livesRemaining - 1} DISPONIBLES)
             </span>
-            <span className="text-xs opacity-80 font-bold normal-case tracking-normal">
+            <span className="text-xs opacity-90 font-semibold normal-case tracking-normal">
               {retriesBoss ? 'Reintentas solo la fase crítica' : 'El caso vuelve a empezar'}
             </span>
           </button>
           <button
             onClick={onRestart}
-            className="text-xs font-bold text-slate-500 hover:text-danger-500 uppercase tracking-widest py-2 transition-all lettering"
+            className="text-xs font-bold text-muted-500 hover:text-danger-500 uppercase tracking-widest py-2 transition-all"
           >
             — Terminar Turno —
           </button>

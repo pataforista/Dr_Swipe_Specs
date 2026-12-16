@@ -68,7 +68,7 @@ describe('sprite and brand asset completeness', () => {
       const url = internSpriteUrl(state);
       expect(hasPublicFile(url), `missing ${url}`).toBe(true);
     }
-    for (const rel of ['sprites/emblem.webp', 'favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png']) {
+    for (const rel of ['sprites/emblem.webp', 'favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png', 'og-image.png']) {
       expect(hasPublicFile(rel), `missing ${rel}`).toBe(true);
     }
     expect(hasPublicFile('icons.svg')).toBe(false);

@@ -9,7 +9,7 @@ const SOURCES = import.meta.glob<string>(
   ['../**/*.{ts,tsx}', '!../tests/**', '!../utils/cosmetics.ts'],
   { query: '?raw', import: 'default', eager: true },
 );
-const RAW_SEMANTIC = /-(emerald|rose|amber|indigo)-\d{2,3}\b/;
+const RAW_SEMANTIC = /-(slate|gray|zinc|stone|neutral|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/;
 const HEX_CLASS = /-\[#[0-9a-f]{3,8}\]/i;
 const ARBITRARY_SMALL_TYPE = /text-\[(10|11|12)px\]/;
 

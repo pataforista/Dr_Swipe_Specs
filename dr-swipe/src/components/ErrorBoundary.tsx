@@ -43,29 +43,28 @@ class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return this.props.fallback || (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/90 z-50">
-          <div className="max-w-md w-full mx-4 p-8 bg-slate-900 border border-red-500/50 rounded-lg text-center">
-            <div className="w-12 h-12 mx-auto mb-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
+        <div className="fixed inset-0 flex items-center justify-center bg-paper/95 z-50">
+          <div className="max-w-md w-full mx-4 p-8 bg-surface border border-danger-500/40 rounded-3xl text-center shadow-2xl">
+            <div className="w-12 h-12 mx-auto mb-4 rounded-2xl bg-danger-500/10 border border-danger-500/30 flex items-center justify-center text-danger-500">
               <AlertTriangle className="w-6 h-6" aria-hidden="true" />
             </div>
-            <h1 className="text-2xl font-black text-red-400 mb-4">Error de Aplicación</h1>
-            <p className="text-slate-300 mb-6 text-sm">
-              {/* Raw error text means nothing to a player; it stays a dev aid. */}
+            <h1 className="text-2xl font-black text-danger-500 mb-4">Error de Aplicación</h1>
+            <p className="text-muted-600 mb-6 text-sm">
               {(import.meta.env.DEV && this.state.errorMessage) || "Algo salió mal. Tu progreso está guardado; recarga la página para continuar."}
             </p>
             {import.meta.env.DEV && this.state.errorStack && (
               <details className="mb-6 text-left">
-                <summary className="text-xs text-slate-500 cursor-pointer hover:text-slate-400">
+                <summary className="text-xs text-muted-500 cursor-pointer hover:text-muted-600">
                   Detalles técnicos
                 </summary>
-                <pre className="mt-2 text-xs bg-black/50 p-3 rounded overflow-auto max-h-40 text-slate-400">
+                <pre className="mt-2 text-xs bg-muted-100 p-3 rounded overflow-auto max-h-40 text-muted-600">
                   {this.state.errorStack}
                 </pre>
               </details>
             )}
             <button
               onClick={this.handleReload}
-              className="w-full bg-medical-primary hover:bg-medical-primary/80 text-white font-black py-3 rounded-lg transition-colors"
+              className="marker-btn w-full py-3"
             >
               Recargar Aplicación
             </button>

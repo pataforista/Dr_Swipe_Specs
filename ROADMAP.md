@@ -4,9 +4,9 @@ Este es el primer archivo que se abre cada sesión de trabajo.
 Toda decisión de código, contenido o diseño debe poder rastrearse hasta aquí.
 Si algo no está en este documento, no existe todavía. Si algo cambia, se actualiza aquí antes de tocar código.
 
-Última actualización: 2026-11-06
-Versión del proyecto: 1.0.0
-Estado global: ✅ Listo para producción (1.0.0)
+Última actualización: 2026-12-15
+Versión del proyecto: 1.0.1
+Estado global: 🟢 En producción continua (1.0.1 · ver `DEFICIENCIAS.md` para prueba manual en móvil y curaduría clínica en `banco-clinico`)
 
 🧭 Índice
 1. Propósito del documento
@@ -30,20 +30,18 @@ Regla de oro: nunca se empieza una fase nueva sin marcar la anterior como ✅ Ce
 2. Snapshot del estado actual
 | Área | Estado | Notas |
 |---|---|---|
-| Stack base (React 18 + Vite + Tailwind) | ✅ | Estable |
-| Motor lógico (XState) | ✅ | gameMachine.ts puro |
-| Persistencia (Zustand + LocalStorage) | ✅ | useCodexStore.ts con persist |
-| Validación (Zod) | ✅ | caseSchema.ts activo |
-| UI Triage (SwipeDeck) | ✅ | Botones + teclado + swipe |
-| Motor háptico / audio | ✅ | useGameAudio, hapticFeedback.ts con bandera lastAction |
-| Boss Fight (ShockRoom) | ✅ | Opción fallada marcada, háptica/audio y checkpoint sin repetir cartas |
-| Estados XState completos | ✅ | `victoria_guardia` conectado (evento `FINISH_SHIFT`) |
-| PerformanceReview | ✅ | Conectado a `victoria_guardia` con `computeSessionMetrics` |
-| commitSession + SRS | ✅ | Store v2 con `caseProgress`; migración v0/v1 → v2 |
-| Contenido | ✅ | 599 casos, descarte global 41 % (ver PLAN_SIGUIENTES_PASOS.md) |
-| CI (validación de casos, tests, build, deploy) | ✅ | `.github/workflows/cloudflare-deploy.yml` |
-| Lazy Loading de casos | ✅ | Manifest + un archivo por caso; 3 descargas por guardia |
-| "Favores del Adjunto" (moneda blanda) | ✅ | Store, pago por caso, revive y HUD (ADR 011). Falta prueba manual en móvil |
+| Stack base (React 19 + Vite 8 + Tailwind 3 + TS 5.9) | ✅ | Estable; fuentes `@fontsource-variable` (Outfit/Fraunces) autoalojadas |
+| Motor lógico (XState 5) | ✅ | `gameMachine.ts` puro con Simulacro ENARM y Modo Estudio |
+| Persistencia (Zustand 5 + safeStorage) | ✅ | `useCodexStore.ts` v2, respaldo/importación JSON (`progressFile.ts`) |
+| Validación (Zod 4) | ✅ | `caseSchema.ts` activo sobre 599 casos sincronizados desde `banco-clinico` |
+| UI Triage (SwipeDeck) | ✅ | 6 categorías clínicas por franja/ícono, sin spoiler de riesgo en guardia |
+| Tema Claro / Guardia Nocturna (C10) | ✅ | Tokens semánticos (`paper`, `surface`, `muted-*`, `success/danger/gold/study`) |
+| Arte Kawaii + PWA / Open Graph | ✅ | 22 sprites WebP (`5` mentores × `4` + `2` internos), emblema, `favicon.svg`, `og-image.png` |
+| Metajuego (Rangos, Fundas, Meta Diaria) | ✅ | 7 rangos (`rankEngine.ts`), Tienda (`cosmetics.ts`), Meta de 40 aciertos/día |
+| Motor háptico / audio | ✅ | `useGameAudio` (Web Audio procedural), `hapticFeedback.ts` |
+| Boss Fight (ShockRoom) | ✅ | Opciones en Outfit, paso fijo de 12 s, alarma de últimos 5 s |
+| CI + E2E (Playwright) | ✅ | `.github/workflows/cloudflare-deploy.yml`: casos, Vitest, Playwright (`full-shift` + `triage-shift`), deploy Pages |
+| "Favores del Adjunto" (moneda blanda) | ✅ | Tope 7, revive 2 (`FAVORS_BALANCE_ANALYSIS.md`). Falta prueba manual en teléfono real |
 
 Leyenda: ✅ Cerrado · 🟡 En progreso · ❌ No iniciado · ⏸️ Pausado · 🔴 Bloqueado
 
@@ -76,25 +74,8 @@ Estos son los contratos del proyecto. Romperlos requiere una entrada en el Regis
 4. Modelos de datos (fuente de verdad)
 Estos tipos viven en src/types/. Son inmutables sin ADR.
 
-4.1 types/case.ts — Contenido clínico
-export type CaseCard = {
-  id: string;
-  prompt: string;
-  correctAction: 'keep' | 'discard';
-  explanation: string;
-  safetyFlag?: 'lethal_risk' | 'caution' | null;
-};
-export type ClinicalCase = {
-  id: string;
-  specialty: string;
-  difficulty: 1 | 2 | 3 | 4 | 5;
-  patientName: string;
-  patientAge: number;
-  chiefComplaint: string;
-  cards: CaseCard[];
-  pearl: string;
-  bossQuestions?: BossQuestion[];
-};
+4.1 types/game.ts — Contenido clínico y sesión
+Los tipos reales del juego viven en `src/types/game.ts` (`Card`, `ClinicalCase`, `BossQuestion`, `SessionMetrics`, `CaseResult`) y `src/types/srs.ts` (`CaseProgress`). El esquema de validación en tiempo de carga está en `src/utils/caseSchema.ts`.
 
 4.2 types/game.ts — Estado de sesión
 export type CaseOutcome = 'perfect' | 'correct_with_errors' | 'rescued' | 'failed';
@@ -169,21 +150,30 @@ Dr_Swipe_Specs/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── overlays/
-│   │   │   │   ├── LootBoxOverlay.tsx
-│   │   │   │   ├── PerformanceReview.tsx    ← ✅
-│   │   │   │   └── Toast.tsx
+│   │   │   │   ├── FailProtectionOverlay.tsx
+│   │   │   │   ├── LootScreen.tsx
+│   │   │   │   ├── PerformanceReview.tsx
+│   │   │   │   ├── ReloadPrompt.tsx
+│   │   │   │   └── RewardToast.tsx
 │   │   │   ├── ui/
+│   │   │   │   └── DoodleToggle.tsx
+│   │   │   ├── AvatarFeedback.tsx
+│   │   │   ├── CodexScreen.tsx
+│   │   │   ├── RetrospectiveView.tsx
+│   │   │   ├── ShockRoom.tsx
+│   │   │   ├── StatsDashboard.tsx
 │   │   │   ├── SwipeDeck.tsx
-│   │   │   └── ShockRoom.tsx
+│   │   │   ├── TelemetryHUD.tsx
+│   │   │   └── TutorialOverlay.tsx
 │   │   │
-│   │   ├── data/lore/
-│   │   │   ├── dialogues.ts
-│   │   │   └── items.ts
+│   │   ├── data/lore/               ← JSONs de diálogos, logros, perlas y eventos
 │   │   │
 │   │   ├── hooks/
-│   │   │   ├── useGameAudio.ts
+│   │   │   ├── useCountUp.ts
 │   │   │   ├── useFocusTrap.ts
-│   │   │   └── useSessionCommit.ts   ← [Fase 2] nuevo
+│   │   │   ├── useGameAudio.ts
+│   │   │   ├── useImpactFeedback.ts
+│   │   │   └── useSessionCommit.ts
 │   │   │
 │   │   ├── machines/
 │   │   │   └── gameMachine.ts
@@ -192,17 +182,21 @@ Dr_Swipe_Specs/
 │   │   │   └── useCodexStore.ts
 │   │   │
 │   │   ├── types/
-│   │   │   ├── case.ts
 │   │   │   ├── game.ts
-│   │   │   ├── srs.ts          ← [Fase 3] nuevo
-│   │   │   └── state.ts
+│   │   │   └── srs.ts
 │   │   │
 │   │   └── utils/
 │   │       ├── caseSchema.ts
+│   │       ├── codexStats.ts
+│   │       ├── cosmetics.ts
 │   │       ├── dataLoader.ts
+│   │       ├── dialogEngine.ts
+│   │       ├── favorsEngine.ts
+│   │       ├── hapticFeedback.ts
+│   │       ├── progressFile.ts
+│   │       ├── rankEngine.ts
 │   │       ├── scoringEngine.ts
-│   │       ├── srsEngine.ts    ← [Fase 3] nuevo
-│   │       └── hapticFeedback.ts
+│   │       └── srsEngine.ts
 
 6. Inventario de funciones por módulo
 6.1 utils/scoringEngine.ts

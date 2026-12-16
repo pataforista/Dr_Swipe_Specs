@@ -16,30 +16,48 @@ export default {
         tiny: { raw: '(max-height: 620px)' },
         land: { raw: '(orientation: landscape) and (max-height: 520px)' },
       },
-      // Channels + <alpha-value>: with a bare var() Tailwind 3 silently drops
-      // every opacity variant (bg-primary/10, bg-secondary/90...).
       // Small-type scale below text-xs (12px is text-xs's size without its
       // line-height). Font-size only, like the text-[Npx] values they replace.
       fontSize: {
-        micro: '10px',  // counters inside chips
-        label: '11px',  // uppercase labels, tags
+        micro: '10px',   // counters inside chips
+        label: '11px',   // uppercase labels, tags
         caption: '12px', // secondary lines under a value
       },
       colors: {
         paper: 'rgb(var(--paper-rgb) / <alpha-value>)',
+        surface: 'rgb(var(--surface-rgb) / <alpha-value>)',
         ink: 'rgb(var(--ink-rgb) / <alpha-value>)',
         primary: 'rgb(var(--primary-rgb) / <alpha-value>)',
         secondary: 'rgb(var(--secondary-rgb) / <alpha-value>)',
         'accent-alert': 'rgb(var(--accent-alert-rgb) / <alpha-value>)',
-        // Lavender support tones (were hex literals scattered in components).
-        thistle: '#CBC0D3',
-        lilac: '#E7E2F0',
-        blush: '#EFD3D7',
-        'lethal-wash': '#FEF2F4',
-        'critical-wash': '#FDFBFF',
-        // Semantic scales: same shades as the Tailwind palettes they alias,
-        // named by what they mean in the game. Components must use these,
-        // not the raw palette (enforced by src/tests/designTokens.test.ts).
+        // Semantic neutral scale backed by CSS variables so dark mode flips cleanly.
+        muted: {
+          50: 'rgb(var(--muted-50-rgb) / <alpha-value>)',
+          100: 'rgb(var(--muted-100-rgb) / <alpha-value>)',
+          200: 'rgb(var(--muted-200-rgb) / <alpha-value>)',
+          300: 'rgb(var(--muted-300-rgb) / <alpha-value>)',
+          400: 'rgb(var(--muted-400-rgb) / <alpha-value>)',
+          500: 'rgb(var(--muted-500-rgb) / <alpha-value>)',
+          600: 'rgb(var(--muted-600-rgb) / <alpha-value>)',
+          700: 'rgb(var(--muted-700-rgb) / <alpha-value>)',
+          800: 'rgb(var(--muted-800-rgb) / <alpha-value>)',
+          900: 'rgb(var(--muted-900-rgb) / <alpha-value>)',
+        },
+        // Lavender support tones (CSS-variable backed for light & night themes).
+        thistle: 'rgb(var(--thistle-rgb) / <alpha-value>)',
+        lilac: 'rgb(var(--lilac-rgb) / <alpha-value>)',
+        blush: 'rgb(var(--blush-rgb) / <alpha-value>)',
+        'lethal-wash': 'rgb(var(--lethal-wash-rgb) / <alpha-value>)',
+        'critical-wash': 'rgb(var(--critical-wash-rgb) / <alpha-value>)',
+        // Six clinical card category header colours (all >= 5.0:1 vs white text, GUIA_ESTETICA §2).
+        'cat-history': '#9A4D16',
+        'cat-exam': '#0F766E',
+        'cat-lab': '#6D28D9',
+        'cat-imaging': '#1D4ED8',
+        'cat-therapy': '#15803D',
+        'cat-dx': '#BE123C',
+        // Semantic scales: components must use these, not raw Tailwind palettes
+        // (enforced by src/tests/designTokens.test.ts).
         success: colors.emerald, // correct answer, gains, done
         danger: colors.rose,     // wrong answer, damage, lethal
         gold: colors.amber,      // rewards: XP, credits, streak, achievements

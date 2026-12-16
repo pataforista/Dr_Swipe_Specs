@@ -65,7 +65,7 @@ export function App() {
   const { playFeedback, playGacha, playCodeRed, playUndo, playLifeline, playVictory, playDefeat, startTriageAlarm, stopTriageAlarm } = useGameAudio();
   const { rootRef, vignetteRef, playImpact } = useImpactFeedback();
   const [currentCase, setCurrentCase] = useState<ClinicalCase | null>(null);
-  const { addXp, addCoins, registerCaseSolved, unlockPearl, updateSwipeResult, incrementSessions, spendCoins, updateDailyStreak, earnFavors, spendFavors, favors, recordRevive, noteCombo, unlockEarnedAchievements, unlockedPearls, achievements, saveSessionProgress, clearSessionProgress, sessionProgress, stats, dailyStreak, lastPlayedDate, settings = { soundEnabled: true, hapticsEnabled: true }, updateSettings, commitSession, caseProgress, activeCardTheme, dailyGoal, claimDailyGoal } = useCodexStore();
+  const { addXp, addCoins, registerCaseSolved, unlockPearl, updateSwipeResult, incrementSessions, spendCoins, updateDailyStreak, earnFavors, spendFavors, favors, recordRevive, noteCombo, unlockEarnedAchievements, unlockedPearls, achievements, saveSessionProgress, clearSessionProgress, sessionProgress, stats, dailyStreak, lastPlayedDate, settings = { soundEnabled: true, hapticsEnabled: true, darkMode: false }, updateSettings, commitSession, caseProgress, activeCardTheme, dailyGoal, claimDailyGoal } = useCodexStore();
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>('all');
   const [showSettings, setShowSettings] = useState(false);
   const backupInputRef = useRef<HTMLInputElement>(null);
@@ -131,6 +131,15 @@ export function App() {
   const retroTrapRef = useFocusTrap<HTMLDivElement>(showRetro, () => setShowRetro(false));
 
   useEffect(() => { preloadMentorSprites(); }, []);
+
+  // Sync night-shift palette (C10) onto <html> and mobile status-bar theme-color.
+  const isDarkMode = !!settings.darkMode;
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', isDarkMode ? '#12141E' : '#5C6784');
+  }, [isDarkMode]);
 
   // A phone held sideways leaves ~390px of height: the HUD, the card and the
   // action row cannot all fit, so the shift pauses and asks to rotate instead
@@ -702,12 +711,12 @@ export function App() {
     if (showIntro && currentCase) {
       return (
         <div className="fixed inset-0 bg-paper flex flex-col items-center justify-center p-4 sm:p-8 z-[120] overflow-y-auto">
-          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="paper-sheet p-6 sm:p-10 short:p-5 short:sm:p-6 land:p-4 land:sm:p-4 max-w-md land:max-w-3xl w-full text-center shadow-xl relative bg-white my-auto shrink-0 land:grid land:grid-cols-2 land:gap-5 land:items-center">
+          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="paper-sheet p-6 sm:p-10 short:p-5 short:sm:p-6 land:p-4 land:sm:p-4 max-w-md land:max-w-3xl w-full text-center shadow-xl relative bg-surface my-auto shrink-0 land:grid land:grid-cols-2 land:gap-5 land:items-center">
             <div>
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 sm:w-40 h-6 sm:h-8 washi-tape -rotate-1 shadow-sm" />
-            <span className="text-xs font-bold text-slate-500 uppercase lettering block mt-3 sm:mt-4 land:mt-2 mb-1 sm:mb-2">EXPEDIENTE MÉDICO{shiftPosition.total > 1 && ` · PACIENTE ${shiftPosition.index} DE ${shiftPosition.total}`}</span>
-            <h2 className="text-3xl sm:text-5xl short:sm:text-4xl land:text-2xl land:sm:text-3xl font-black text-slate-800 lettering mb-3 sm:mb-4 land:mb-2 land:sm:mb-2 break-words">{currentCase.patient_intro.name}</h2>
-            <div className="bg-slate-50 p-4 sm:p-6 short:p-3 short:sm:p-4 rounded-2xl mb-4 land:mb-0 border-2 border-dashed border-slate-100 italic lettering text-base sm:text-lg short:sm:text-base land:text-sm land:sm:text-sm">"{currentCase.patient_intro.arrival_scenario}"</div>
+            <span className="text-label font-black text-muted-500 uppercase tracking-[0.2em] block mt-3 sm:mt-4 land:mt-2 mb-1 sm:mb-2">EXPEDIENTE MÉDICO{shiftPosition.total > 1 && ` · PACIENTE ${shiftPosition.index} DE ${shiftPosition.total}`}</span>
+            <h2 className="text-3xl sm:text-5xl short:sm:text-4xl land:text-2xl land:sm:text-3xl font-black text-muted-800 lettering mb-3 sm:mb-4 land:mb-2 land:sm:mb-2 break-words">{currentCase.patient_intro.name}</h2>
+            <div className="bg-muted-50 p-4 sm:p-6 short:p-3 short:sm:p-4 rounded-2xl mb-4 land:mb-0 border-2 border-dashed border-muted-200 text-sm sm:text-base font-medium text-muted-700 leading-relaxed">"{currentCase.patient_intro.arrival_scenario}"</div>
             </div>
             <div>
             {introLine && (
@@ -717,8 +726,8 @@ export function App() {
                   alt=""
                   className="w-11 h-11 rounded-full bg-white border-2 border-thistle object-cover flex-shrink-0 shadow-sm"
                 />
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
-                  <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[introLine.quien]}: </span>
+                <p className="text-xs sm:text-sm text-muted-600 leading-relaxed">
+                  <span className="font-black text-muted-800">{MENTOR_NAMES[introLine.quien]}: </span>
                   {introLine.texto}
                 </p>
               </div>
@@ -779,19 +788,19 @@ export function App() {
                 className="w-24 h-24 sm:w-28 sm:h-28 short:w-16 short:h-16 short:sm:w-16 short:sm:h-16 tiny:w-12 tiny:h-12 short:mb-0 land:mb-1 rounded-3xl short:rounded-2xl border-4 border-white shadow-md mb-2 object-cover bg-paper"
               />
               <div className="flex flex-col items-center short:items-start land:items-center">
-              <span className="text-xs font-black tracking-widest text-primary uppercase mb-1 short:mb-0 block lettering">NOTAS DE ESTUDIO</span>
-              <h1 className="text-5xl sm:text-6xl md:text-7xl short:text-4xl short:sm:text-5xl short:md:text-5xl tiny:text-3xl font-black text-slate-800 lettering drop-shadow-sm">Dr. Swipe</h1>
+              <span className="text-label font-black tracking-[0.22em] text-primary uppercase mb-1 short:mb-0 block">NOTAS DE ESTUDIO</span>
+              <h1 className="text-5xl sm:text-6xl md:text-7xl short:text-4xl short:sm:text-5xl short:md:text-5xl tiny:text-3xl font-black text-muted-800 lettering drop-shadow-sm">Dr. Swipe</h1>
               <div className="h-2 w-32 sm:w-48 washi-tape mx-auto mt-3 sm:mt-4 short:mt-1.5 short:sm:mt-1.5 short:w-28 short:mx-0 land:mx-auto rotate-1" />
               </div>
             </div>
-            <div className="max-w-xs flex items-center gap-2.5 text-left bg-white/80 border border-lilac rounded-2xl px-3.5 py-2.5 short:py-1.5 mb-4 sm:mb-5 short:mb-3 short:sm:mb-3 tiny:mb-2 land:mb-0 shadow-sm">
+            <div className="max-w-xs flex items-center gap-2.5 text-left bg-surface/90 border border-lilac rounded-2xl px-3.5 py-2.5 short:py-1.5 mb-4 sm:mb-5 short:mb-3 short:sm:mb-3 tiny:mb-2 land:mb-0 shadow-sm">
               <img
                 src={mentorSpriteUrl(menuGreeting.quien, 'neutral') ?? undefined}
                 alt=""
                 className="w-11 h-11 tiny:w-9 tiny:h-9 rounded-full bg-white border-2 border-thistle object-cover flex-shrink-0"
               />
-              <p className="text-xs sm:text-sm short:sm:text-xs tiny:text-label text-slate-600 leading-relaxed short:leading-snug italic">
-                <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[menuGreeting.quien]}: </span>
+              <p className="text-xs sm:text-sm short:sm:text-xs tiny:text-label text-muted-600 leading-relaxed short:leading-snug">
+                <span className="font-black text-muted-800">{MENTOR_NAMES[menuGreeting.quien]}: </span>
                 {menuGreeting.texto}
               </p>
             </div>
@@ -799,27 +808,25 @@ export function App() {
               const playedToday = lastPlayedDate === new Date().toISOString().slice(0, 10);
               return (
                 <div className="flex flex-wrap items-center justify-center gap-2 mb-5 sm:mb-6 short:mb-3 short:sm:mb-3 land:mt-3 land:mb-0">
-                  {/* The rank used to live only inside the Diario (E1). */}
                   <button
                     type="button"
                     onClick={() => setShowStats(true)}
-                    className="px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs bg-white border border-lilac text-slate-600 hover:border-primary/40 cursor-pointer"
+                    className="px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-black uppercase text-label tracking-wider bg-surface border border-lilac text-muted-700 hover:border-primary/40 cursor-pointer"
                     aria-label={`Rango actual: ${rankFor(stats.xp).label}. Abrir el diario`}
                   >
                     {rankFor(stats.xp).label}
                   </button>
                   {(() => {
-                    // Daily goal (E2): a reason to come back besides the streak.
                     const goal = currentDailyGoal(dailyGoal);
                     const done = goal.correct >= DAILY_GOAL_CORRECT;
                     return (
                       <div
-                        className={`px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs flex items-center gap-2 ${done ? 'bg-success-100 text-success-700' : 'bg-white border border-lilac text-slate-600'}`}
+                        className={`px-3 py-2 short:py-1.5 rounded-2xl shadow-sm font-black uppercase text-label tracking-wider flex items-center gap-2 ${done ? 'bg-success-100 text-success-700' : 'bg-surface border border-lilac text-muted-700'}`}
                         aria-label={`Meta diaria: ${Math.min(goal.correct, DAILY_GOAL_CORRECT)} de ${DAILY_GOAL_CORRECT} aciertos${done ? ', cumplida' : `, premio ${DAILY_GOAL_REWARD} créditos`}`}
                       >
                         <span>Meta {done ? 'cumplida' : `${Math.min(goal.correct, DAILY_GOAL_CORRECT)}/${DAILY_GOAL_CORRECT}`}</span>
                         {!done && (
-                          <span className="w-10 h-1.5 bg-slate-200 rounded-full overflow-hidden" aria-hidden="true">
+                          <span className="w-10 h-1.5 bg-muted-200 rounded-full overflow-hidden" aria-hidden="true">
                             <span className="block h-full bg-primary rounded-full" style={{ width: `${(goal.correct / DAILY_GOAL_CORRECT) * 100}%` }} />
                           </span>
                         )}
@@ -827,7 +834,7 @@ export function App() {
                     );
                   })()}
                   {dailyStreak > 0 && (
-                    <div className={`px-3 sm:px-4 py-2 short:py-1.5 rounded-2xl shadow-sm font-bold lettering uppercase text-xs ${
+                    <div className={`px-3 sm:px-4 py-2 short:py-1.5 rounded-2xl shadow-sm font-black uppercase text-label tracking-wider ${
                       playedToday ? 'bg-gold-100 text-gold-700' : 'bg-danger-100 text-danger-600 animate-pulse'
                     }`}>
                       Racha: {dailyStreak} {dailyStreak === 1 ? 'día' : 'días'}{!playedToday && ' — ¡juega hoy para no perderla!'}
@@ -843,7 +850,7 @@ export function App() {
             <div className="flex flex-col items-center w-full max-w-md land:max-w-sm">
             {/* Specialty Selector Chips: major ENARM areas separated, minor areas grouped */}
             <div className="mb-5 sm:mb-5 short:mb-3 short:sm:mb-3 tiny:mb-2 land:mb-2 text-center max-w-md w-full z-20">
-              <span className="text-xs font-black text-slate-500 uppercase tracking-widest block mb-2.5 short:mb-1.5 land:mb-1 lettering">ESPECIALIDAD:</span>
+              <span className="text-label font-black text-muted-500 uppercase tracking-widest block mb-2.5 short:mb-1.5 land:mb-1">ESPECIALIDAD:</span>
               <div className="flex flex-wrap justify-center gap-2 short:gap-1.5 mb-2.5 short:mb-1.5">
                 {[
                   { id: 'all', label: 'Mixta' },
@@ -858,14 +865,14 @@ export function App() {
                     className={`px-3.5 py-1.5 short:px-3 short:py-1 tiny:py-0.5 tiny:text-label rounded-full text-xs font-black tracking-wider uppercase transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
                       selectedSpecialty === spec.id
                         ? 'bg-primary border-primary text-white shadow-sm'
-                        : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                        : 'bg-surface border-muted-200 text-muted-600 hover:border-muted-300'
                     }`}
                   >
                     {spec.label}
                   </button>
                 ))}
               </div>
-              <span className="text-micro font-bold text-slate-400 uppercase tracking-widest block mb-1.5 short:mb-1 tiny:sr-only">Otras áreas agrupadas</span>
+              <span className="text-micro font-bold text-muted-400 uppercase tracking-widest block mb-1.5 short:mb-1 tiny:sr-only">Otras áreas agrupadas</span>
               <div className="flex flex-wrap justify-center gap-1.5">
                 {[
                   { id: 'inf_neur', label: 'Infecto · Neuro' },
@@ -878,7 +885,7 @@ export function App() {
                     className={`px-3 py-1 short:py-0.5 tiny:px-2 tiny:text-micro rounded-full text-label font-bold tracking-wide transition-all duration-150 active:scale-95 cursor-pointer border-2 ${
                       selectedSpecialty === spec.id
                         ? 'bg-primary border-primary text-white shadow-sm'
-                        : 'bg-white/80 border-slate-200 text-slate-600 hover:border-slate-300'
+                        : 'bg-surface/90 border-muted-200 text-muted-600 hover:border-muted-300'
                     }`}
                   >
                     {spec.label}
@@ -896,7 +903,7 @@ export function App() {
 
               <button onClick={() => startNewCase(true, selectedSpecialty, false)} disabled={isLoadingCase} className="marker-btn relative py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-success-700 !border-success-600 shadow-success-200">
                  {isLoadingCase ? 'PREPARANDO...' : 'MODO ESTUDIO'}
-                 <div className="absolute -top-3 right-0 sm:-right-4 bg-gold-400 text-slate-900 font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">SIN DAÑO</div>
+                 <div className="absolute -top-3 right-0 sm:-right-4 bg-gold-400 text-muted-900 font-bold text-xs px-2 py-0.5 rounded-full shadow-md pointer-events-none">SIN DAÑO</div>
               </button>
 
               {/* Modo Simulacro ENARM */}
@@ -913,20 +920,20 @@ export function App() {
               )}
 
               {sessionProgress && (
-                <button onClick={() => resumeSession()} disabled={isLoadingCase} className="marker-btn py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-slate-700 !border-slate-600 shadow-slate-200">
+                <button onClick={() => resumeSession()} disabled={isLoadingCase} className="marker-btn py-4 sm:py-5 short:py-3 short:sm:py-3 tiny:py-2.5 land:py-2 land:sm:py-2 text-base sm:text-xl short:sm:text-base !bg-muted-700 !border-muted-600">
                    REANUDAR GUARDIA
                 </button>
               )}
 
               <div className="flex gap-3 short:gap-1 justify-center pt-2 short:pt-0">
-                <button onClick={() => setShowStats(true)} className="text-sm font-bold text-slate-500 hover:text-primary transition-colors uppercase lettering tracking-widest cursor-pointer px-3 py-2 short:py-1.5 tiny:py-1 land:py-1 rounded-lg hover:bg-slate-100">Ver mi diario</button>
-                <span className="text-slate-300" aria-hidden="true">|</span>
-                <button onClick={() => setShowCodex(true)} className="text-sm font-bold text-slate-500 hover:text-primary transition-colors uppercase lettering tracking-widest cursor-pointer px-3 py-2 short:py-1.5 tiny:py-1 land:py-1 rounded-lg hover:bg-slate-100">Códex</button>
-                <span className="text-slate-300" aria-hidden="true">|</span>
-                <button onClick={() => setShowSettings(true)} className="text-sm font-bold text-slate-500 hover:text-primary transition-colors uppercase lettering tracking-widest cursor-pointer px-3 py-2 short:py-1.5 tiny:py-1 land:py-1 rounded-lg hover:bg-slate-100">Ajustes</button>
+                <button onClick={() => setShowStats(true)} className="text-xs font-black text-muted-500 hover:text-primary transition-colors uppercase tracking-widest cursor-pointer px-3 py-2 short:py-1.5 tiny:py-1 land:py-1 rounded-lg hover:bg-muted-100">Ver mi diario</button>
+                <span className="text-muted-300" aria-hidden="true">|</span>
+                <button onClick={() => setShowCodex(true)} className="text-xs font-black text-muted-500 hover:text-primary transition-colors uppercase tracking-widest cursor-pointer px-3 py-2 short:py-1.5 tiny:py-1 land:py-1 rounded-lg hover:bg-muted-100">Códex</button>
+                <span className="text-muted-300" aria-hidden="true">|</span>
+                <button onClick={() => setShowSettings(true)} className="text-xs font-black text-muted-500 hover:text-primary transition-colors uppercase tracking-widest cursor-pointer px-3 py-2 short:py-1.5 tiny:py-1 land:py-1 rounded-lg hover:bg-muted-100">Ajustes</button>
               </div>
             </div>
-            <p className="max-w-xs text-center text-xs short:text-micro text-slate-500 leading-snug mt-4 short:mt-2 tiny:mt-1 land:mt-1 px-4">
+            <p className="max-w-xs text-center text-xs short:text-micro text-muted-500 leading-snug mt-4 short:mt-2 tiny:mt-1 land:mt-1 px-4">
               {DISCLAIMER}
             </p>
             </div>
@@ -959,7 +966,7 @@ export function App() {
                     animate={{ opacity: [0, 1, 1, 0], y: -36, scale: 1 }}
                     transition={{ duration: 0.8, ease: 'easeOut', times: [0, 0.15, 0.6, 1] }}
                     onAnimationComplete={() => setPointsPop(p => (p?.id === pointsPop.id ? null : p))}
-                    className="absolute top-1/3 left-1/2 -translate-x-1/2 z-avatar pointer-events-none text-2xl font-black lettering text-primary tabular-nums bg-white/95 px-3 py-0.5 rounded-full shadow-md border border-thistle"
+                    className="absolute top-1/3 left-1/2 -translate-x-1/2 z-avatar pointer-events-none text-2xl font-black lettering text-primary tabular-nums bg-surface/95 px-3 py-0.5 rounded-full shadow-md border border-thistle"
                   >
                     {pointsPop.value > 0 ? `+${pointsPop.value}` : pointsPop.value}
                   </motion.span>
@@ -1033,9 +1040,9 @@ export function App() {
             <div className="w-16 sm:w-20 h-16 sm:h-20 mx-auto mb-4 sm:mb-6 mt-3 sm:mt-4 rounded-3xl bg-danger-100 flex items-center justify-center text-danger-600 shadow-inner">
               <AlertCircle className="w-10 sm:w-12 h-10 sm:h-12" aria-hidden="true" />
             </div>
-            <span className="lettering text-danger-500 font-bold block mb-2 text-xs uppercase">Paciente Inestable</span>
-            <h2 className="text-4xl sm:text-5xl font-black text-slate-800 mb-3 sm:mb-4 lettering">Error Crítico</h2>
-            <div className="bg-danger-50 p-4 sm:p-6 rounded-2xl mb-4 border-2 border-dashed border-danger-100 italic lettering text-base sm:text-lg">
+            <span className="text-danger-500 font-black block mb-2 text-label tracking-[0.2em] uppercase">Paciente Inestable</span>
+            <h2 className="text-4xl sm:text-5xl font-black text-muted-800 mb-3 sm:mb-4 lettering">Error Crítico</h2>
+            <div className="bg-danger-50 p-4 sm:p-6 rounded-2xl mb-4 border-2 border-dashed border-danger-200 text-sm sm:text-base font-medium text-muted-700 leading-relaxed">
               "{state.context.fatalError || 'El paciente sufrió una complicación letal.'}"
             </div>
             <div className="flex items-center gap-2.5 text-left bg-paper border border-blush rounded-2xl px-3.5 py-2.5 mb-6 sm:mb-8">
@@ -1044,8 +1051,8 @@ export function App() {
                 alt=""
                 className="w-11 h-11 rounded-full bg-white border-2 border-blush object-cover flex-shrink-0 shadow-sm"
               />
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
-                <span className="not-italic font-black text-slate-700">{MENTOR_NAMES[ghostedLine.quien]}: </span>
+              <p className="text-xs sm:text-sm text-muted-600 leading-relaxed">
+                <span className="font-black text-muted-800">{MENTOR_NAMES[ghostedLine.quien]}: </span>
                 {ghostedLine.texto}
               </p>
             </div>
@@ -1067,12 +1074,12 @@ export function App() {
                 </button>
               )}
               {state.context.isEnarmMode && (
-                <div className="text-center text-xs font-bold text-slate-400 uppercase tracking-widest py-2">
+                <div className="text-center text-xs font-bold text-muted-400 uppercase tracking-widest py-2">
                   Modo Simulacro ENARM · Sin ayudas
                 </div>
               )}
-              <button onClick={() => send({ type: 'VIEW_DEBRIEF' })} className="marker-btn w-full py-4 sm:py-5 text-base sm:text-xl !bg-slate-700">VER NOTAS</button>
-              <button onClick={() => send({ type: 'RESTART' })} className="text-xs font-bold text-slate-500 hover:text-danger-500 uppercase tracking-widest py-2 transition-all lettering">— Nueva Guardia —</button>
+              <button onClick={() => send({ type: 'VIEW_DEBRIEF' })} className="marker-btn w-full py-4 sm:py-5 text-base sm:text-xl !bg-muted-700">VER NOTAS</button>
+              <button onClick={() => send({ type: 'RESTART' })} className="text-xs font-bold text-muted-500 hover:text-danger-500 uppercase tracking-widest py-2 transition-all">— Nueva Guardia —</button>
             </div>
           </motion.div>
         );
@@ -1080,40 +1087,38 @@ export function App() {
         return scrollPanel(
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="paper-sheet p-6 sm:p-10 max-w-md w-full text-left shadow-xl relative mx-4">
             <div className="mb-4 sm:mb-6">
-              <span className="bg-danger-500 text-white px-3 sm:px-4 py-1 rounded-lg lettering text-sm sm:text-base shadow-sm rotate-[-2deg] inline-block">
+              <span className="bg-danger-500 text-white px-3 sm:px-4 py-1 rounded-lg font-black uppercase tracking-wider text-xs sm:text-sm shadow-sm rotate-[-2deg] inline-block">
                 PERLA ENARM DE REPASO
               </span>
             </div>
             {state.context.debriefData?.title && (
-              <h3 className="text-lg font-black text-slate-800 mb-2 leading-snug">
+              <h3 className="text-lg font-black text-muted-800 mb-2 leading-snug">
                 {state.context.debriefData.title}
               </h3>
             )}
-            <div className="bg-danger-50 p-4 sm:p-6 rounded-2xl mb-4 sm:mb-6 border-2 border-dashed border-danger-100 lettering text-xs leading-relaxed text-slate-700">
+            <div className="bg-danger-50 p-4 sm:p-6 rounded-2xl mb-4 sm:mb-6 border-2 border-dashed border-danger-200 text-xs sm:text-sm font-medium leading-relaxed text-muted-700">
               {state.context.debriefData?.text || "Revisa las cartas de tu consulta para repasar los conceptos clave."}
             </div>
             {state.context.debriefData?.gpc && (
-              <p className="text-xs font-bold text-slate-500 uppercase mb-3 sm:mb-4 lettering">
+              <p className="text-xs font-bold text-muted-500 uppercase mb-3 sm:mb-4">
                 GPC: {state.context.debriefData.gpc}
               </p>
             )}
-            {/* A failed ENARM simulation ends here, not on the shift summary:
-                it still reports the grade per specialty (E5). */}
             {isEnarmModeActive && state.context.session.caseResults.length > 0 && (
-              <div className="bg-slate-50 rounded-2xl border border-slate-100 p-4 mb-4">
-                <span className="text-xs font-black uppercase tracking-[0.2em] text-slate-500 block mb-2">Simulacro ENARM · por especialidad</span>
+              <div className="bg-muted-50 rounded-2xl border border-muted-100 p-4 mb-4">
+                <span className="text-label font-black uppercase tracking-[0.2em] text-muted-500 block mb-2">Simulacro ENARM · por especialidad</span>
                 <ul className="flex flex-col gap-1.5">
                   {specialtyBreakdown(state.context.session).map(row => (
                     <li key={row.specialty} className="flex items-center gap-2 text-sm">
-                      <span className="font-bold text-slate-700 flex-1 min-w-0 truncate">{SPECIALTY_LABELS[row.specialty]}</span>
-                      <span className="text-xs font-bold text-slate-500 tabular-nums">{Math.round(row.precision * 100)}% · {row.failed > 0 ? 'perdido' : 'estable'}</span>
+                      <span className="font-bold text-muted-700 flex-1 min-w-0 truncate">{SPECIALTY_LABELS[row.specialty]}</span>
+                      <span className="text-xs font-bold text-muted-500 tabular-nums">{Math.round(row.precision * 100)}% · {row.failed > 0 ? 'perdido' : 'estable'}</span>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
             {state.context.feedbackHistory.length > 0 && (
-              <button onClick={() => setShowRetro(true)} className="marker-btn w-full py-3 sm:py-4 text-sm sm:text-base !bg-slate-700 mb-3 sm:mb-4">VER REPASO DE CARTAS</button>
+              <button onClick={() => setShowRetro(true)} className="marker-btn w-full py-3 sm:py-4 text-sm sm:text-base !bg-muted-700 mb-3 sm:mb-4">VER REPASO DE CARTAS</button>
             )}
             <button onClick={() => send({ type: 'RESTART' })} className="marker-btn w-full py-4 sm:py-5 text-base sm:text-lg">Continuar Estudiando</button>
           </motion.div>
@@ -1124,7 +1129,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div ref={rootRef} role="main" className="fixed inset-0 bg-paper flex flex-col items-center select-none overflow-hidden text-slate-800 p-safe-top p-safe-bottom p-safe-left p-safe-right">
+    <div ref={rootRef} role="main" className="fixed inset-0 bg-paper flex flex-col items-center select-none overflow-hidden text-ink p-safe-top p-safe-bottom p-safe-left p-safe-right">
       <div className="absolute inset-0 pointer-events-none opacity-[0.02] medical-grid" />
       {/* Hit vignette (driven by useImpactFeedback) and the last-10-seconds pulse. */}
       <div ref={vignetteRef} className="vignette z-[90]" aria-hidden="true" />
@@ -1165,13 +1170,13 @@ export function App() {
       <AnimatePresence>{isPaused && state.matches('triage') && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-[130] flex flex-col items-center justify-center bg-paper/80 backdrop-blur-sm">
           <motion.div ref={pauseTrapRef} role="dialog" aria-modal="true" initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="paper-sheet p-10 land:p-6 max-w-xs w-full text-center border-primary/20 shadow-xl relative">
-            <p className="text-slate-500 text-sm italic mb-8 land:mb-5 lettering leading-relaxed">
+            <p className="text-muted-600 text-sm font-medium mb-8 land:mb-5 leading-relaxed">
               {isCrampedLandscape
-                ? '"Gira el teléfono en vertical: la tarjeta necesita ese espacio. La guardia te espera en pausa."'
-                : '"Guardia en pausa. Tus notas están seguras."'}
+                ? 'Gira el teléfono en vertical: la tarjeta necesita ese espacio. La guardia te espera en pausa.'
+                : 'Guardia en pausa. Tus notas están seguras.'}
             </p>
             <button onClick={() => setIsPaused(false)} className="marker-btn w-full py-4 land:py-3 text-sm mb-4 land:mb-2">REANUDAR</button>
-            <button onClick={() => { setIsPaused(false); stopTriageAlarm(); clearSessionProgress(); send({ type: 'RESTART' }); }} className="text-xs font-bold text-slate-500 uppercase py-2 lettering">ABANDONAR</button>
+            <button onClick={() => { setIsPaused(false); stopTriageAlarm(); clearSessionProgress(); send({ type: 'RESTART' }); }} className="text-xs font-bold text-muted-500 uppercase py-2">ABANDONAR</button>
           </motion.div>
         </motion.div>
       )}</AnimatePresence>
@@ -1187,27 +1192,27 @@ export function App() {
               initial={{ opacity: 0, scale: 0.9, y: 40 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 40 }}
-              className="paper-sheet p-8 max-w-sm w-full text-left shadow-2xl relative overflow-x-hidden overflow-y-auto max-h-full bg-white"
+              className="paper-sheet p-8 max-w-sm w-full text-left shadow-2xl relative overflow-x-hidden overflow-y-auto max-h-full bg-surface"
             >
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 washi-tape -rotate-1 shadow-sm border-x-2 border-white/40 z-20" />
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 washi-tape -rotate-1 shadow-sm border-x-2 border-surface/40 z-20" />
               
               <div className="flex justify-between items-center mb-6 pt-4">
-                <span className="text-xs font-black tracking-[0.3em] text-primary/60 uppercase lettering">AJUSTES</span>
+                <span className="text-label font-black tracking-[0.28em] text-primary/70 uppercase">AJUSTES</span>
                 <button
                   onClick={() => { setShowSettings(false); setBackupMessage(null); }}
-                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-50 border-2 border-white shadow-sm text-slate-500 hover:text-danger-400 cursor-pointer"
+                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-muted-50 border-2 border-surface shadow-sm text-muted-500 hover:text-danger-400 cursor-pointer"
                   aria-label="Cerrar"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="flex flex-col gap-5 mb-8">
+              <div className="flex flex-col gap-4 mb-8">
                 {/* Sound Setting */}
-                <div className="flex justify-between items-center gap-3 bg-slate-50 p-4 pr-5 rounded-2xl border border-slate-100">
+                <div className="flex justify-between items-center gap-3 bg-muted-50 p-4 pr-5 rounded-2xl border border-muted-100">
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-black text-slate-700 uppercase tracking-wider">Sonido</span>
-                    <span className="text-xs text-slate-500">Efectos y alarmas</span>
+                    <span className="text-xs font-black text-muted-700 uppercase tracking-wider">Sonido</span>
+                    <span className="text-xs text-muted-500">Efectos y alarmas</span>
                   </div>
                   <DoodleToggle
                     id="sound-toggle"
@@ -1218,15 +1223,29 @@ export function App() {
                 </div>
 
                 {/* Haptics Setting */}
-                <div className="flex justify-between items-center gap-3 bg-slate-50 p-4 pr-5 rounded-2xl border border-slate-100">
+                <div className="flex justify-between items-center gap-3 bg-muted-50 p-4 pr-5 rounded-2xl border border-muted-100">
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-black text-slate-700 uppercase tracking-wider">Vibración</span>
-                    <span className="text-xs text-slate-500">Al deslizar y en errores</span>
+                    <span className="text-xs font-black text-muted-700 uppercase tracking-wider">Vibración</span>
+                    <span className="text-xs text-muted-500">Al deslizar y en errores</span>
                   </div>
                   <DoodleToggle
                     id="haptics-toggle"
                     checked={settings.hapticsEnabled}
                     onChange={(c) => updateSettings({ hapticsEnabled: c })}
+                    label="ON"
+                  />
+                </div>
+
+                {/* Night Shift Theme Setting (C10) */}
+                <div className="flex justify-between items-center gap-3 bg-muted-50 p-4 pr-5 rounded-2xl border border-muted-100">
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-xs font-black text-muted-700 uppercase tracking-wider">Guardia nocturna</span>
+                    <span className="text-xs text-muted-500">Tema oscuro para estudiar de noche</span>
+                  </div>
+                  <DoodleToggle
+                    id="dark-mode-toggle"
+                    checked={!!settings.darkMode}
+                    onChange={(c) => updateSettings({ darkMode: c })}
                     label="ON"
                   />
                 </div>
@@ -1242,22 +1261,22 @@ export function App() {
                   VER TUTORIAL
                 </button>
 
-                {/* Backup (F1): progress only lives on this device. */}
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                  <span className="text-xs font-black text-slate-700 uppercase tracking-wider block">Respaldo del progreso</span>
-                  <span className="text-xs text-slate-500 block mb-3">Guárdalo en un archivo para pasarlo a otro teléfono o recuperarlo si borras los datos.</span>
+                {/* Backup (F1) */}
+                <div className="bg-muted-50 p-4 rounded-2xl border border-muted-100">
+                  <span className="text-xs font-black text-muted-700 uppercase tracking-wider block">Respaldo del progreso</span>
+                  <span className="text-xs text-muted-500 block mb-3">Guárdalo en un archivo para pasarlo a otro teléfono o recuperarlo si borras los datos.</span>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => { if (!exportProgress()) setBackupMessage('Aún no hay progreso que guardar.'); }}
-                      className="flex-1 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-label font-black uppercase tracking-wider text-slate-600 hover:border-primary cursor-pointer"
+                      className="flex-1 py-2.5 rounded-xl bg-surface border-2 border-muted-200 text-label font-black uppercase tracking-wider text-muted-700 hover:border-primary cursor-pointer"
                     >
                       Guardar
                     </button>
                     <button
                       type="button"
                       onClick={() => backupInputRef.current?.click()}
-                      className="flex-1 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-label font-black uppercase tracking-wider text-slate-600 hover:border-primary cursor-pointer"
+                      className="flex-1 py-2.5 rounded-xl bg-surface border-2 border-muted-200 text-label font-black uppercase tracking-wider text-muted-700 hover:border-primary cursor-pointer"
                     >
                       Cargar
                     </button>
@@ -1282,13 +1301,13 @@ export function App() {
                 </div>
               </div>
 
-              <p className="text-xs text-slate-500 leading-snug mb-4">
+              <p className="text-xs text-muted-500 leading-snug mb-4">
                 {DISCLAIMER} Tu progreso se guarda únicamente en este dispositivo. Las tipografías vienen incluidas en la app; no se piden a servidores externos.{monitoringEnabled && ' Si la app falla, envía un reporte técnico sin datos personales para corregirlo.'} Versión {__APP_VERSION__}.
               </p>
 
               <button
                 onClick={() => setShowSettings(false)}
-                className="w-full py-3.5 bg-slate-100 border-2 border-white rounded-xl text-xs font-black tracking-widest text-slate-500 uppercase hover:bg-slate-200 transition-colors"
+                className="w-full py-3.5 bg-muted-100 border-2 border-surface rounded-xl text-xs font-black tracking-widest text-muted-600 uppercase hover:bg-muted-200 transition-colors"
               >
                 Cerrar Ajustes
               </button>

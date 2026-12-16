@@ -43,6 +43,7 @@ interface CodexState {
   settings: {
     soundEnabled: boolean;
     hapticsEnabled: boolean;
+    darkMode?: boolean;
   };
   dailyStreak: number;
   lastPlayedDate: string | null; // ISO date string (YYYY-MM-DD)
@@ -135,6 +136,7 @@ export const useCodexStore = create<CodexState>()(
       settings: {
         soundEnabled: true,
         hapticsEnabled: true,
+        darkMode: false,
       },
       dailyStreak: 0,
       lastPlayedDate: null,

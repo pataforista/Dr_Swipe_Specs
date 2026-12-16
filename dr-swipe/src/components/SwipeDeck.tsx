@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect } from 'react';
 import { motion, useIsPresent, useMotionValue, useMotionValueEvent, useTransform, useAnimation, AnimatePresence, type MotionValue, type PanInfo } from 'framer-motion';
-import { X, ClipboardCheck, Dna, Sparkles, Undo2, Coins, Stethoscope, Search, FlaskConical, Pill, ClipboardList, Skull, TriangleAlert, Eye, ArrowLeft, ArrowRight, type LucideIcon } from 'lucide-react';
+import { X, ClipboardCheck, Dna, Sparkles, Undo2, Coins, Stethoscope, Search, FlaskConical, Pill, ClipboardList, ScanLine, Skull, Eye, ArrowLeft, ArrowRight, type LucideIcon } from 'lucide-react';
 import type { Card } from '../types/game';
 import { useGameAudio } from '../hooks/useGameAudio';
 import { triggerHaptic } from '../utils/hapticFeedback';
@@ -102,7 +102,7 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
           the deck it fell outside the root's overflow-hidden and never showed. */}
       <div className="flex-shrink-0 flex gap-1 pointer-events-none w-full justify-center px-6 pt-1">
           {cards.length > 8 ? (
-            <div className="w-full h-1.5 bg-slate-200/50 rounded-full overflow-hidden border border-slate-300/10 max-w-[280px]">
+            <div className="w-full h-1.5 bg-muted-200/60 rounded-full overflow-hidden border border-muted-300/20 max-w-[280px]">
               <motion.div
                 animate={{ width: `${(currentIndex / cards.length) * 100}%` }}
                 transition={{ duration: 0.3 }}
@@ -115,14 +115,15 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
                 key={i}
                 animate={{
                   width: i === currentIndex ? '40px' : '6px',
-                  backgroundColor: i < currentIndex
-                    ? 'rgba(13, 148, 136, 0.35)'
-                    : i === currentIndex
-                    ? '#5C6784'
-                    : 'rgba(148, 163, 184, 0.4)'
                 }}
                 transition={{ duration: 0.4, type: 'spring' }}
-                className="h-1 sm:h-1.5 rounded-full"
+                className={`h-1 sm:h-1.5 rounded-full ${
+                  i < currentIndex
+                    ? 'bg-primary/40'
+                    : i === currentIndex
+                    ? 'bg-primary'
+                    : 'bg-muted-300/60'
+                }`}
               />
             ))
           )}
@@ -197,15 +198,15 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
             onClick={() => commitSwipe('left')}
             whileHover={!isLocked ? { scale: 1.15, y: -4 } : {}}
             whileTap={!isLocked ? { scale: 0.9 } : {}}
-            className={`w-16 sm:w-20 h-16 sm:h-20 rounded-full bg-white border text-accent-alert shadow-xl flex items-center justify-center text-2xl sm:text-3xl hover:bg-danger-50 hover:border-accent-alert/50 transition-all disabled:opacity-20 select-none overflow-hidden active:shadow-inner relative ${
-              lifelineActive && cards[currentIndex]?.expected_action === 'discard' ? 'sticker-glow border-accent-alert/100 animate-pulse' : 'border-slate-200'
+            className={`w-16 sm:w-20 h-16 sm:h-20 rounded-full bg-surface border text-accent-alert shadow-xl flex items-center justify-center text-2xl sm:text-3xl hover:bg-danger-50 hover:border-accent-alert/50 transition-all disabled:opacity-20 select-none overflow-hidden active:shadow-inner relative ${
+              lifelineActive && cards[currentIndex]?.expected_action === 'discard' ? 'sticker-glow border-accent-alert/100 animate-pulse' : 'border-muted-200'
             }`}
           >
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,theme(colors.accent-alert/10),transparent)] opacity-0 hover:opacity-100 transition-opacity" />
             <X className="relative z-10 w-7 h-7 sm:w-8 sm:h-8" strokeWidth={3} aria-hidden="true" />
           </motion.button>
-          <span className={`text-xs font-black uppercase tracking-[0.15em] sm:tracking-[0.3em] transition-colors text-center whitespace-nowrap ${
-            lifelineActive && cards[currentIndex]?.expected_action === 'discard' ? 'text-accent-alert' : 'text-slate-500 group-hover:text-accent-alert'
+          <span className={`text-xs font-black uppercase tracking-[0.15em] sm:tracking-[0.25em] transition-colors text-center whitespace-nowrap ${
+            lifelineActive && cards[currentIndex]?.expected_action === 'discard' ? 'text-accent-alert' : 'text-muted-500 group-hover:text-accent-alert'
           }`}>DESCARTAR</span>
         </div>
 
@@ -220,13 +221,13 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
             whileHover={canUseLifeline && !isLocked ? { scale: 1.15, rotate: 180, boxShadow: '0 0 30px rgba(129,140,248,0.4)' } : {}}
             whileTap={canUseLifeline && !isLocked ? { scale: 0.85 } : {}}
             className={`w-12 sm:w-14 h-12 sm:h-14 rounded-full border shadow-lg flex items-center justify-center text-xl sm:text-2xl transition-all ${
-              lifelineActive ? 'bg-gold-100 border-secondary text-gold-700 sticker-glow' : 'bg-white border-slate-200 text-secondary hover:bg-gold-50 hover:border-secondary/40 disabled:opacity-20'
+              lifelineActive ? 'bg-gold-100 border-secondary text-gold-700 sticker-glow' : 'bg-surface border-muted-200 text-secondary hover:bg-gold-50 hover:border-secondary/40 disabled:opacity-20'
             }`}
               title={`Escanear Carta (Cuesta ${LIFELINE_COST} cr.)`}
           >
             {lifelineActive ? <Sparkles className="w-6 h-6 sm:w-7 sm:h-7" aria-hidden="true" /> : <Dna className="w-6 h-6 sm:w-7 sm:h-7" aria-hidden="true" />}
           </motion.button>
-          <span className={`text-xs font-black uppercase tracking-[0.15em] whitespace-nowrap ${lifelineActive ? 'text-secondary' : 'text-slate-500'}`}>
+          <span className={`text-xs font-black uppercase tracking-[0.15em] whitespace-nowrap ${lifelineActive ? 'text-secondary' : 'text-muted-500'}`}>
             {lifelineActive ? 'ACTIVO' : `${LIFELINE_COST} cr.`}
           </span>
         </div>
@@ -241,14 +242,14 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
               onClick={() => undo.onUndo()}
               whileTap={!undo.disabled && !isLocked ? { scale: 0.85 } : {}}
               className={`w-12 sm:w-14 h-12 sm:h-14 rounded-full border shadow-lg flex items-center justify-center transition-colors disabled:opacity-20 ${
-                undo.charges === 0 ? 'bg-gold-100 border-gold-300 text-gold-700' : 'bg-white border-slate-200 text-slate-600'
+                undo.charges === 0 ? 'bg-gold-100 border-gold-300 text-gold-700' : 'bg-surface border-muted-200 text-muted-600'
               }`}
             >
               {undo.charges === 0
                 ? <Coins className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                 : <Undo2 className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />}
             </motion.button>
-            <span className="text-xs font-black uppercase tracking-[0.15em] text-slate-500 whitespace-nowrap">
+            <span className="text-xs font-black uppercase tracking-[0.15em] text-muted-500 whitespace-nowrap">
               {undo.charges === 0 ? `${undo.cost} cr.` : `×${undo.charges}`}
             </span>
           </div>
@@ -266,21 +267,21 @@ const SwipeDeckComponent: React.FC<SwipeDeckProps> = ({
             onClick={() => commitSwipe('right')}
             whileHover={!isLocked ? { scale: 1.15, y: -4 } : {}}
             whileTap={!isLocked ? { scale: 0.9 } : {}}
-            className={`w-16 sm:w-20 h-16 sm:h-20 rounded-full bg-white border text-primary shadow-xl flex items-center justify-center text-2xl sm:text-3xl hover:bg-teal-50 hover:border-primary/50 transition-all disabled:opacity-20 select-none overflow-hidden active:shadow-inner relative ${
-              lifelineActive && cards[currentIndex]?.expected_action === 'keep' ? 'sticker-glow border-primary/100 animate-pulse' : 'border-slate-200'
+            className={`w-16 sm:w-20 h-16 sm:h-20 rounded-full bg-surface border text-primary shadow-xl flex items-center justify-center text-2xl sm:text-3xl hover:bg-success-50 hover:border-primary/50 transition-all disabled:opacity-20 select-none overflow-hidden active:shadow-inner relative ${
+              lifelineActive && cards[currentIndex]?.expected_action === 'keep' ? 'sticker-glow border-primary/100 animate-pulse' : 'border-muted-200'
             }`}
           >
              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,theme(colors.primary/10),transparent)] opacity-0 hover:opacity-100 transition-opacity" />
              <ClipboardCheck className="relative z-10 w-7 h-7 sm:w-8 sm:h-8" strokeWidth={2.5} aria-hidden="true" />
           </motion.button>
-          <span className={`text-xs font-black uppercase tracking-[0.15em] sm:tracking-[0.3em] transition-colors text-center whitespace-nowrap ${
-            lifelineActive && cards[currentIndex]?.expected_action === 'keep' ? 'text-primary' : 'text-slate-500 group-hover:text-primary'
+          <span className={`text-xs font-black uppercase tracking-[0.15em] sm:tracking-[0.25em] transition-colors text-center whitespace-nowrap ${
+            lifelineActive && cards[currentIndex]?.expected_action === 'keep' ? 'text-primary' : 'text-muted-500 group-hover:text-primary'
           }`}>ACEPTAR</span>
         </div>
       </div>
 
-      {/* Visible keyboard hint — the ← / → shortcut was previously only announced via aria-label */}
-      <span className="hidden sm:block flex-shrink-0 text-xs font-bold text-slate-300 uppercase tracking-widest text-center" aria-hidden="true">
+      {/* Visible keyboard hint */}
+      <span className="hidden sm:block flex-shrink-0 text-xs font-bold text-muted-400 uppercase tracking-widest text-center" aria-hidden="true">
         ← Descartar &nbsp;·&nbsp; Aceptar →
       </span>
     </div>
@@ -307,31 +308,29 @@ interface DraggableCardProps {
   themeId?: string;
 }
 
-// Card categories are free text written by content authors, and several of
-// them predict the answer on their own ("Diagnóstico Diferencial" is 99%
-// discard, "Signo Clínico" 100% keep). Before the decision the card only shows
-// a broad bucket; the original category is kept for the retrospective.
+type DisplayCategory = 'Historia clínica' | 'Exploración' | 'Laboratorio' | 'Imagen' | 'Manejo' | 'Diagnóstico';
+
 const normalizeCategory = (category: string) =>
   (category || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-const getDisplayCategory = (category: string): string => {
+const getDisplayCategory = (category: string): DisplayCategory => {
   const c = normalizeCategory(category);
   const has = (...keys: string[]) => keys.some(k => c.includes(k));
-  if (has('vital', 'signo', 'clinic', 'explor', 'examen', 'semiolog', 'sintom', 'physical')) return 'Exploración';
-  if (has('diagnost', 'diferencial', 'criterio')) return 'Diagnóstico';
-  if (has('lab', 'imag', 'gabinete', 'tomograf', 'rx', 'paraclin', 'otoscop', 'colposc', 'estudio')) return 'Estudios';
-  if (has('med', 'trat', 'manejo', 'farmac', 'antibiot', 'antidot', 'profilax', 'dosis')) return 'Manejo';
-  return 'Hallazgo';
+  if (has('imag', 'gabinete', 'tomograf', 'rx', 'radiograf', 'signograf', 'ecograf')) return 'Imagen';
+  if (has('lab', 'paraclin', 'histolog', 'especificidad', 'sensibilidad', 'roc', 'predictiv', 'verosimilitud', 'muestreo', 'estadistic', 'calculo', 'metricas', 'prueba')) return 'Laboratorio';
+  if (has('vital', 'signo', 'explor', 'examen', 'semiolog', 'sintom', 'physical', 'otoscop', 'colposc', 'neurolog', 'visual', 'dizziness', 'motor', 'lenguaje')) return 'Exploración';
+  if (has('diagnost', 'diferencial', 'criterio', 'escala', 'clasific', 'definicion', 'oro', 'gold', 'alvarado', 'birads', 'bethesda', 'amsel', 'gibbs')) return 'Diagnóstico';
+  if (has('med', 'trat', 'manejo', 'farmac', 'antibiot', 'antidot', 'profilax', 'dosis', 'cirug', 'quirurg', 'terap', 'resucit', 'compres', 'cuidados', 'soporte', 'vacun', 'neumococo', 'influenza', 'rotavirus', 'vph', 'aislamiento', 'dieta', 'diet', 'finalizacion', 'interrupcion', 'resolucion', 'reperfusion', 'rescate', 'topicos', 'neuroproteccion', 'inmunolog')) return 'Manejo';
+  return 'Historia clínica';
 };
 
-// Icon helper for scrapbook categories
-
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  'Exploración': Stethoscope,
-  'Diagnóstico': Search,
-  'Estudios': FlaskConical,
-  'Manejo': Pill,
-  'Hallazgo': ClipboardList,
+const CATEGORY_STYLE: Record<DisplayCategory, { Icon: LucideIcon; band: string }> = {
+  'Historia clínica': { Icon: ClipboardList, band: 'bg-cat-history' },
+  'Exploración': { Icon: Stethoscope, band: 'bg-cat-exam' },
+  'Laboratorio': { Icon: FlaskConical, band: 'bg-cat-lab' },
+  'Imagen': { Icon: ScanLine, band: 'bg-cat-imaging' },
+  'Manejo': { Icon: Pill, band: 'bg-cat-therapy' },
+  'Diagnóstico': { Icon: Search, band: 'bg-cat-dx' },
 };
 
 const DraggableCard: React.FC<DraggableCardProps> = ({
@@ -441,28 +440,19 @@ const DraggableCard: React.FC<DraggableCardProps> = ({
     pastThresholdRef.current = past;
   };
 
-  // `lethal_risk` is authored on cards in both directions (e.g. "ECG en 10 min"
-  // is a keep card flagged lethal_risk), so the badge wording follows the card's
-  // expected action: lethal to accept only when the right move is to discard.
-  //
-  // Outside study mode the badge stays neutral: the directional wording
-  // matched the expected action one-to-one, so it gave the answer away on
-  // exactly the cards with the most at stake. The direction is revealed after
-  // the decision, in the mentor's feedback.
-  const isLethal = card.safety_flags?.lethal_risk || card.safety_flags?.lethal_if_discarded;
+  // C5 decision: in standard/ENARM shifts cards do NOT spoil lethal_risk before
+  // deciding (all cards use the clean clinical anatomy; lethal risks are
+  // explained in mentor feedback after the decision). Only Study Mode reveals them.
   const lethalIfAccepted = !!revealLethalDirection && !!card.safety_flags?.lethal_risk && card.expected_action === 'discard';
   const lethalIfDiscarded = !!revealLethalDirection && !!(card.safety_flags?.lethal_if_discarded || card.safety_flags?.lethal_risk) && card.expected_action === 'keep';
-  const lethalNeutral = !!isLethal && !lethalIfAccepted && !lethalIfDiscarded;
+  const showStudyRiskTint = lethalIfAccepted || lethalIfDiscarded;
   const displayCategory = getDisplayCategory(card.category);
-  const CategoryIcon = CATEGORY_ICONS[displayCategory];
-  // `decision_critical` is 96% "keep" in the authored cases, so its amber tint
-  // and ¡ENARM! badge gave the answer away. Only shown in study mode.
+  const { Icon: CategoryIcon, band: categoryBand } = CATEGORY_STYLE[displayCategory];
   const isCritical = !!revealLethalDirection && !!card.safety_flags?.decision_critical;
 
-  const cardBg = isLethal ? 'bg-lethal-wash' : isCritical ? 'bg-critical-wash' : 'bg-white';
-  // The cover only dresses ordinary cards: the high-risk tint stays as is.
+  const cardBg = showStudyRiskTint ? 'bg-lethal-wash' : isCritical ? 'bg-critical-wash' : 'bg-surface';
   const theme = cardTheme(themeId);
-  const accentColor = isLethal ? 'border-blush shadow-[rgba(239,211,215,0.3)]' : isCritical ? 'border-thistle shadow-[rgba(203,192,211,0.3)]' : theme.frame;
+  const accentColor = showStudyRiskTint ? 'border-blush' : isCritical ? 'border-thistle' : theme.frame;
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     pastThresholdRef.current = false;
@@ -537,74 +527,64 @@ const DraggableCard: React.FC<DraggableCardProps> = ({
       {/* Red line margin effect (Notebook style) */}
       <div className="absolute left-10 top-0 bottom-0 w-px bg-danger-200/40 z-10" />
 
-      {/* Swipe Stamps - Marker Style with lavender palette */}
-      {/* Stamps sit on the side the card is moving away from, so they stay
-          inside the card instead of being clipped by its edge. */}
+      {/* Swipe Stamps */}
       <motion.div style={{ opacity: isTop ? overlayOpacityLeft : 0 }} className="absolute top-20 right-5 z-50 pointer-events-none">
-        <div className="bg-white/90 text-accent-alert font-bold lettering text-xl sm:text-2xl px-4 py-1.5 rounded-xl rotate-12 shadow-md border-4 border-blush">DESCARTAR</div>
+        <div className="bg-surface/95 text-accent-alert font-bold lettering text-xl sm:text-2xl px-4 py-1.5 rounded-xl rotate-12 shadow-md border-4 border-blush">DESCARTAR</div>
       </motion.div>
       <motion.div style={{ opacity: isTop ? overlayOpacityRight : 0 }} className="absolute top-20 left-5 z-50 pointer-events-none">
-        <div className="bg-white/90 text-primary font-bold lettering text-xl sm:text-2xl px-4 py-1.5 rounded-xl -rotate-12 shadow-md border-4 border-primary">ACEPTAR</div>
+        <div className="bg-surface/95 text-primary font-bold lettering text-xl sm:text-2xl px-4 py-1.5 rounded-xl -rotate-12 shadow-md border-4 border-primary">ACEPTAR</div>
       </motion.div>
 
-      {/* Header (Subject Tab) - lavender palette */}
-      <div className={`${compact ? 'p-2.5 pl-8' : 'p-4 pl-8'} ${roomy ? 'sm:p-6 sm:pl-14' : 'sm:pl-14'} flex justify-between items-center gap-2 border-b border-lilac ${isLethal ? 'bg-lethal-wash' : isCritical ? 'bg-critical-wash' : theme.strip}`}>
-        <div className="flex flex-col min-w-0">
-          <span className="text-xs font-black uppercase tracking-widest text-slate-500 mb-1">Materia</span>
-          <span className="bg-white px-2 sm:px-3 py-1 rounded-lg text-xs font-bold text-slate-600 shadow-sm border border-slate-100 flex items-center gap-1 sm:gap-2 truncate">
-            <CategoryIcon className="w-3.5 h-3.5 flex-shrink-0 text-primary" aria-hidden="true" />
-            <span className="truncate">{displayCategory}</span>
+      {/* Category Header Strip (C4: solid color-coded band + icon + counter) */}
+      <div className={`${compact ? 'px-4 py-2.5 pl-10' : 'px-5 py-3.5 pl-12'} ${roomy ? 'sm:px-6 sm:py-4 sm:pl-14' : 'sm:pl-14'} ${categoryBand} text-white flex justify-between items-center gap-3 relative z-20`}>
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center flex-shrink-0">
+            <CategoryIcon className="w-5 h-5 text-white" aria-hidden="true" />
           </span>
+          <div className="flex flex-col min-w-0">
+            <span className="text-micro font-bold uppercase tracking-[0.18em] text-white/80 leading-none mb-0.5">Categoría</span>
+            <span className="text-sm sm:text-base font-black tracking-tight text-white truncate leading-tight">{displayCategory}</span>
+          </div>
         </div>
-        <div className="bg-white/80 px-2 sm:px-3 py-1 rounded-lg border border-slate-100 flex-shrink-0">
-           {/* Card number, not the card_id suffix: ids often end in the card's
-               type ("..._vitals"), which leaked the same hint as the category. */}
-           <span className="text-xs font-black text-slate-500 tracking-tighter">#{cardNumber}</span>
+        <div className="bg-black/20 px-2.5 py-1 rounded-full flex-shrink-0">
+          <span className="text-xs font-black text-white tabular-nums tracking-tight">#{cardNumber}</span>
         </div>
       </div>
 
-      {/* Main Content Area - with scroll for long content */}
-      <div className={`flex-grow ${compact ? 'p-3 pl-10' : 'p-6 pl-10'} ${roomy ? 'sm:p-10 sm:pl-16' : 'sm:pl-16'} flex flex-col relative overflow-hidden`}>
-         {/* Scrollable container for long text */}
-         {/* Centred with my-auto, not justify-center: justify-center pushes
-             overflowing text above the scroll origin, where it can't be reached. */}
-         <div ref={textBoxRef} className="flex-1 overflow-y-auto custom-scrollbar flex flex-col">
-           <p ref={textRef} className={`my-auto ruled-text font-semibold leading-relaxed text-slate-800 text-center break-words ${getFontSizeClass(card.card_text)} px-2`}>
+      {/* Main Content Area - top-anchored ruled text (C4) */}
+      <div className={`flex-grow ${compact ? 'p-3 pl-11' : 'p-5 pl-12'} ${roomy ? 'sm:p-8 sm:pl-16' : 'sm:pl-16'} flex flex-col relative overflow-hidden`}>
+        <div ref={textBoxRef} className="flex-1 overflow-y-auto custom-scrollbar flex flex-col pt-1">
+          <p ref={textRef} className={`ruled-text font-semibold leading-relaxed text-muted-800 text-left break-words ${getFontSizeClass(card.card_text)} pr-2`}>
             {card.card_text}
-           </p>
-         </div>
+          </p>
+        </div>
       </div>
 
-      {/* Highlighter Labels - lavender palette with accessibility */}
-      {(isLethal || isCritical) && (
-        <div className="p-4 sm:p-6 pt-0 sm:pt-0 pl-8 sm:pl-14 flex justify-center gap-2 sm:gap-3 flex-wrap">
+      {/* Study-mode educational labels (hidden in regular & ENARM shifts) */}
+      {(showStudyRiskTint || isCritical) && (
+        <div className="p-4 sm:p-5 pt-0 sm:pt-0 pl-10 sm:pl-14 flex justify-center gap-2 sm:gap-3 flex-wrap">
           {lethalIfAccepted && (
-            <div className="bg-accent-alert text-white text-xs font-black px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider flex items-center gap-1">
+            <div className="bg-accent-alert text-white text-xs font-black px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm tracking-wider flex items-center gap-1">
               <Skull className="w-3.5 h-3.5" aria-hidden="true" /> LETAL SI LO ACEPTAS
             </div>
           )}
-          {lethalNeutral && (
-            <div className="bg-accent-alert text-white text-xs font-black px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider flex items-center gap-1">
-              <TriangleAlert className="w-3.5 h-3.5" aria-hidden="true" /> ALTO RIESGO
-            </div>
-          )}
           {lethalIfDiscarded && (
-            <div className="bg-primary text-white text-xs font-black px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider border-2 border-thistle flex items-center gap-1">
+            <div className="bg-primary text-white text-xs font-black px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm tracking-wider border-2 border-thistle flex items-center gap-1">
               <Skull className="w-3.5 h-3.5" aria-hidden="true" /> LETAL SI LO TIRAS
             </div>
           )}
           {isCritical && (
-             <div className="bg-thistle text-ink text-xs font-bold px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm lettering tracking-wider flex items-center gap-1">
+            <div className="bg-thistle text-ink text-xs font-bold px-3 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-sm tracking-wider flex items-center gap-1">
               <Eye className="w-3.5 h-3.5" aria-hidden="true" /> ¡ENARM!
             </div>
           )}
         </div>
       )}
 
-      {/* Card Footer - lavender palette */}
-      <div className={`${compact ? 'p-2' : 'p-3'} pl-8 sm:p-5 sm:pl-14 ${isLethal ? 'bg-paper' : theme.strip} border-t border-lilac flex justify-between items-center text-xs font-bold text-slate-500 gap-2`}>
-        <span className={`lettering text-sm sm:text-lg ${theme.ink} truncate`}>{patientLabel ? `Exp. ${patientLabel}` : 'Expediente'}</span>
-        <div className="bg-white px-2 sm:px-3 py-1 rounded-full border border-thistle text-ink flex-shrink-0 whitespace-nowrap">
+      {/* Card Footer */}
+      <div className={`${compact ? 'p-2' : 'p-3'} pl-10 sm:p-4 sm:pl-14 ${showStudyRiskTint ? 'bg-paper' : theme.strip} border-t border-lilac flex justify-between items-center text-xs font-bold text-muted-500 gap-2`}>
+        <span className={`text-sm sm:text-base font-bold ${theme.ink} truncate`}>{patientLabel ? `Exp. ${patientLabel}` : 'Expediente'}</span>
+        <div className="bg-surface px-2.5 py-1 rounded-full border border-thistle text-ink flex-shrink-0 whitespace-nowrap tabular-nums">
           {cardNumber}/{totalCards}
         </div>
       </div>
