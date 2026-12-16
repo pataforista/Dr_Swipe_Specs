@@ -40,7 +40,7 @@ Regla de oro: nunca se empieza una fase nueva sin marcar la anterior como ✅ Ce
 | Metajuego (Rangos, Fundas, Meta Diaria) | ✅ | 7 rangos (`rankEngine.ts`), Tienda (`cosmetics.ts`), Meta de 40 aciertos/día |
 | Motor háptico / audio | ✅ | `useGameAudio` (Web Audio procedural), `hapticFeedback.ts` |
 | Boss Fight (ShockRoom) | ✅ | Opciones en Outfit, paso fijo de 12 s, alarma de últimos 5 s |
-| CI + E2E (Playwright) | ✅ | `.github/workflows/cloudflare-deploy.yml`: casos, Vitest, Playwright (`full-shift` + `triage-shift`), deploy Pages |
+| CI + E2E (Playwright) | ✅ | `.github/workflows/cloudflare-deploy.yml`: casos, banco clínico, Vitest, Playwright (`full-shift` + `triage-shift`); el despliegue lo hace la integración de Git de Cloudflare Pages |
 | "Favores del Adjunto" (moneda blanda) | ✅ | Tope 7, revive 2 (`FAVORS_BALANCE_ANALYSIS.md`). Falta prueba manual en teléfono real |
 
 Leyenda: ✅ Cerrado · 🟡 En progreso · ❌ No iniciado · ⏸️ Pausado · 🔴 Bloqueado

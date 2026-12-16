@@ -29,7 +29,7 @@ Defectos de juego y de producción. Cada uno tiene su fila en `ERRORES_Y_PREVENC
 
 | # | Tarea | Quién | Esfuerzo |
 |---|---|---|---|
-| T1 | Fusionar este PR y confirmar que el despliegue de `main` a Cloudflare Pages termina en verde (requiere los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`) | Tú | 10 min |
+| T1 | ✅ **Hecho (2026-12-16):** `main` se publica con la integración de Git de Cloudflare Pages (revisión «Cloudflare Pages» en verde). Se retiró del CI el paso duplicado con `wrangler-action`, que fallaba desde el 2026-12-08 por falta de `CLOUDFLARE_API_TOKEN` | Completado | — |
 | T2 | Probar en el dominio real: instalar la PWA en Android e iOS, jugar sin conexión, revisar que la CSP de `_headers` no bloquee fuentes (la CSP solo existe en Cloudflare, no en `vite preview`) | Tú, con teléfono | 30 min |
 | T3 | Revisar en móvil el balance de Favores (tope 5, revivir cuesta 3), pendiente desde la fase 6 | Tú | 1 partida larga |
 | T4 | Etiquetar `v1.0.0` en git tras el despliegue | Tú o yo | 1 min |
