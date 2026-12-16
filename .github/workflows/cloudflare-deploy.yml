@@ -1,7 +1,8 @@
-name: Deploy to Cloudflare Pages
+name: CI
 
+# Valida toda rama. No despliega: Cloudflare Pages publica `main` con su integración de Git
+# (revisión «Cloudflare Pages» en cada commit; configuración en wrangler.toml).
 on:
-  # Validate every branch; deploy only from main/master (see the last step).
   push:
     branches: [ '**' ]
   pull_request:
@@ -12,7 +13,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      deployments: write
     env:
       # Token de solo lectura para pataforista/banco-clinico (privado).
       BANCO_CLINICO_TOKEN: ${{ secrets.BANCO_CLINICO_TOKEN }}
@@ -80,11 +80,3 @@ jobs:
 
       - name: Run e2e tests
         run: cd dr-swipe && npx playwright test --reporter=github,line --trace off
-
-      - name: Deploy to Cloudflare Pages
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dr-swipe/dist --project-name=dr-swipe-specs
